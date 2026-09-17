@@ -84,6 +84,35 @@ function generate_languages(;all_languages=false)
     language_names = [language_names..., "LX1", "LX2", "LX3", "LX1.5"]
     language_names_pretty = [language_names_pretty..., "LX1_ans_1", "LX2_ans_2", "LX3_ans_3", "LX1.5_ans_relate"]
 
+    # extra LoTs, pre additional parameter sensitivity experiments
+    extra_language_names = []
+    for language_name in ["L0", "L1", "L2", "L3", "L4"]
+        spec = language_name_to_spec[language_name]
+
+        # two variants: 1st is mapper only 
+        new_spec1 = deepcopy(spec)
+        new_spec1["ANS_reconciled"] = true
+        new_spec1["unit_add"] = "unit_add_base"
+        new_language_name1 = "$(language_name)E1"
+
+        # two variants: 2nd is mapper + unit knower
+        new_spec2 = deepcopy(spec)
+        new_spec2["ANS_reconciled"] = true
+        new_spec2["unit_add"] = "unit_add_final"
+        new_language_name2 = "$(language_name)E2"        
+
+        # add new specs
+        language_name_to_spec[new_language_name1] = new_spec1
+        language_name_to_spec[new_language_name2] = new_spec2
+    
+        # add to language name lists
+        new_language_names = [new_language_name1, new_language_name2]
+        new_language_names_pretty = ["$(new_language_name1)_CP_mapper_$(new_language_name1[1:4])", "$(new_language_name2)_CP_unit_knower_$(new_language_name2[1:4])"]
+        
+        push!(language_names, new_language_names...)
+        push!(language_names_pretty, new_language_names_pretty...)
+    end
+
     tups = []
     if all_languages 
         # alternative PI-based specs

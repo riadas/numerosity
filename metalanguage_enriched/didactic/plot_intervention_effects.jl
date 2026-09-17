@@ -8,10 +8,29 @@ model_file_name = "plot_stage6_updated_task_dist.jl"
 include(model_file_name)
 test_name = "english"
 println("INTERVENTION REPEAT 0")
-baseline_CP_arrival_time = run_test(test_name, false)[end - 2]
-# baseline_CP_arrival_time = 1199
+(individual_dist_plot, 
+grouped_dist_plot, 
+accuracy_plot, 
+memory_cost_plot, 
+computation_cost_plot, 
+line_plot, 
+maxs,
+max_utility_plot, 
+dist_plot, 
+max_lot_plot,
+max_lots,
+baseline_CP_arrival_time,
+one_arrival_time,
+two_arrival_time) = run_test(test_name, false, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true)
+
 # compute CP arrival time given interventions at the three-knower stage
 intervention_arrival_times = []
+
+# compute baseline utility-only model CP arrival time
+ts = findall(x -> x in ["CP knower", "CP mapper", "CP unit knower"], maxs)
+utility_arrival_time_base = ts != [] ? ts[1] : -1
+
+utility_model_arrival_times = []
 
 intervention_params = [
     (true, false),
@@ -37,7 +56,25 @@ for i in 1:length(intervention_params)
     include(model_file_name)
     ip = intervention_params[i]
     low_param, count_param = ip
-    arrival_time = run_test(test_name, false, true, low_param, count_param)[end - 2]
+    (individual_dist_plot, 
+    grouped_dist_plot, 
+    accuracy_plot, 
+    memory_cost_plot, 
+    computation_cost_plot, 
+    line_plot, 
+    maxs, # compute utility-only CP arrival time
+    max_utility_plot, 
+    dist_plot, 
+    max_lot_plot,
+    max_lots,
+    arrival_time, # new CP arrival time
+    one_arrival_time,
+    two_arrival_time) = run_test(test_name, false, true, low_param, count_param, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true, intervention_scale=3.0)
+
+    ts = findall(x -> x in ["CP knower", "CP mapper", "CP unit knower"], maxs)
+    utility_only_arrival_time = ts != [] ? ts[1] : -1
+    push!(utility_model_arrival_times, utility_only_arrival_time)
+
     println("""$(replace(labels[i], "\n" => " ")): $(arrival_time)""")
     push!(intervention_arrival_times, arrival_time)
     push!(counting_task_proportions, counting_task_proportion)
@@ -50,7 +87,18 @@ println(intervention_arrival_times)
 println(counting_task_proportions)
 @show intervention_arrival_times
 # intervention plot
-x = (1 .- intervention_arrival_times ./ baseline_CP_arrival_time) * 100
+# x = (1 .- intervention_arrival_times ./ baseline_CP_arrival_time) * 100
+x = (baseline_CP_arrival_time .- intervention_arrival_times) * 24 / baseline_CP_arrival_time
 # x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
-bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Percent Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 20.0), size=(1000, 1000))
-annotate!(labels, x, map(a -> "$(round(a, digits=2))%", x), :bottom)
+p1 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 3.5), size=(1000, 1000))
+annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
+
+@show utility_model_arrival_times
+# intervention plot
+# x = (1 .- utility_model_arrival_times ./ utility_arrival_time_base) * 100
+x = (utility_arrival_time_base .- utility_model_arrival_times) * 24 / baseline_CP_arrival_time
+# x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
+p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 3.5), size=(1000, 1000))
+annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
+
+plot(p1, p2, layout=(2, 1), size=(1000, 2000))

@@ -6,9 +6,9 @@ grouped_dist_plot,
 accuracy_plot, 
 memory_cost_plot, 
 computation_cost_plot, 
-line_plot, 
-maxs,
-max_utility_plot, 
+english_line_plot, 
+english_maxs,
+english_max_utility_plot, 
 dist_plot, 
 max_lot_plot,
 max_lots,
@@ -25,9 +25,9 @@ grouped_dist_plot,
 accuracy_plot, 
 memory_cost_plot, 
 computation_cost_plot, 
-line_plot, 
-maxs,
-max_utility_plot, 
+slovenian_line_plot, 
+slovenian_maxs,
+slovenian_max_utility_plot, 
 dist_plot, 
 max_lot_plot,
 max_lots,
@@ -44,9 +44,9 @@ grouped_dist_plot,
 accuracy_plot, 
 memory_cost_plot, 
 computation_cost_plot, 
-line_plot, 
-maxs,
-max_utility_plot, 
+chinese_line_plot, 
+chinese_maxs,
+chinese_max_utility_plot, 
 dist_plot, 
 max_lot_plot,
 max_lots,
@@ -60,3 +60,19 @@ chinese_arrival_times = [one_arrival_time, two_arrival_time, CP_arrival_time]
 cross_linguistic_plot = plot_cross_linguistic_diversity_results(english_plots, english_arrival_times, chinese_plots, chinese_arrival_times, slovenian_plots, slovenian_arrival_times)
 
 cross_linguistic_plot
+
+plot(cross_linguistic_plot[1], cross_linguistic_plot[2], layout=(2, 1))
+
+# i = 1
+# langs = ["english", "slovenian", "chinese"]
+# for maxs in [english_maxs, slovenian_maxs, chinese_maxs]
+#     CP_arrival_time = "CP knower" in maxs ? findall(x -> x == "CP knower", maxs)[1] : -1
+#     one_arrival_time = (intersect(["one knower", "one knower singular no dual"], maxs) != []) ? findall(x -> x == "one knower" || x == "one knower singular no dual", maxs)[1] : -1
+#     two_arrival_time = "two knower" in maxs ? findall(x -> x == "two knower", maxs)[1] : -1
+
+#     println("one, two, CP")
+#     println(langs[i])
+#     println("$(one_arrival_time), $(two_arrival_time), $(CP_arrival_time)")
+    
+#     i += 1
+# end 

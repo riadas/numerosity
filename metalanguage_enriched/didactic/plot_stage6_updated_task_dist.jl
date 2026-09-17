@@ -76,15 +76,15 @@ function generate_task_distribution()
     ])
 
     slovenian_dataset = deepcopy(english_dataset)
-    slovenian_dataset["give_1"] = slovenian_dataset["give_1"] * 1.5
-    slovenian_dataset["give_2"] = slovenian_dataset["give_2"] * 1.5
+    slovenian_dataset["give_1"] = slovenian_dataset["give_1"] # * 1.5
+    slovenian_dataset["give_2"] = slovenian_dataset["give_2"] * 2.0 # * 1.5
 
     chinese_dataset = deepcopy(english_dataset)
     chinese_dataset["give_1"] = chinese_dataset["give_1"] * 0.925
 
     test_name_to_task_dict = Dict([
         "english" => (english_dataset, 0.25, 0.25, ["singular"]), # cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number
-        "slovenian" => (slovenian_dataset, 0.20, 0.20, ["singular", "dual"]), # 0.05, 0.05
+        "slovenian" => (slovenian_dataset, 0.15, 0.15, ["singular", "dual"]), # 0.05, 0.05
         "chinese" => (chinese_dataset, 0.25, 0.25, []),
     ])
 
@@ -97,9 +97,9 @@ function compute_counting_task_proportion(task_dict, cultural_counting_emphasis_
     total_tasks = sum(map(k -> task_dict[k], [keys(task_dict)...]))
     # total_tasks = intervention ? sum(map(k -> test_name_to_task_dict["english"][1][k], [keys(test_name_to_task_dict["english"][1])...])) : sum(map(k -> task_dict[k], [keys(task_dict)...]))
     counting_tasks_small_number = sum(map(k -> task_dict[k], filter(x -> x in ["give_2", "give_3"], [keys(task_dict)...])))
-    individual_counting_proportions = map(n -> n < 4 ? 
+    individual_counting_proportions = map(n -> n < 4  ? 
         cultural_counting_emphasis_small_number * task_dict["give_$(n)"] : 
-        cultural_counting_emphasis_large_number * task_dict["give_$(n)"] * 2.5/n * 0.1, # 0.25
+        cultural_counting_emphasis_large_number * task_dict["give_$(n)"] * 3/n, # 0.25
     2:10) ./ total_tasks
     sum(individual_counting_proportions)
 end
@@ -276,10 +276,16 @@ function compute_accuracies_efficient(dataset, normalized=true, recompute_base=f
         if normalized 
             accuracy = quantifier_structure_weight * quantifier_accuracy + (1 - quantifier_structure_weight) * number_accuracy
         else
-            if total_quantifier_tasks == 0
-                accuracy = 0.5 * (quantifier_structure_weight * quantifier_accuracy * (total_number_tasks) + (1 - quantifier_structure_weight) * number_accuracy)
+            if intervention 
+                number_task_scale = compute_num_tasks(test_name_to_task_dict["english"][1], "number")
             else
-                accuracy = 0.5 * (quantifier_structure_weight * quantifier_accuracy * (total_number_tasks / total_quantifier_tasks) + (1 - quantifier_structure_weight) * number_accuracy)
+                number_task_scale = total_number_tasks
+            end
+
+            if total_quantifier_tasks == 0
+                accuracy = 0.5 * (quantifier_structure_weight * quantifier_accuracy * (number_task_scale) + (1 - quantifier_structure_weight) * number_accuracy)
+            else
+                accuracy = 0.5 * (quantifier_structure_weight * quantifier_accuracy * (number_task_scale / total_quantifier_tasks) + (1 - quantifier_structure_weight) * number_accuracy)
             end
         end
         push!(accuracies, accuracy)
@@ -489,23 +495,25 @@ function compute_memory_cost(spec, param_effects_memory_mod=0.0)
         # CP-knower stage reached
         base_cost = addend # knowing meaning of just "one"
         rule_knower_cost = addend * 4/3 # knowing meaning of recursive rule following "one"
-        cost = base_cost + rule_knower_cost + param_effects_memory_mod
+        cost = base_cost + rule_knower_cost + (param_effects_memory_mod isa Dict ? param_effects_memory_mod["CP"] : param_effects_memory_mod)
+    end
 
-        num_extra_memorizations = 0
-        if spec["ANS_reconciled"] != default_spec["ANS_reconciled"]
-            num_extra_memorizations += 1
-        end
+    # extra memorizations
+    num_extra_memorizations = 0
+    if spec["ANS_reconciled"] != default_spec["ANS_reconciled"]
+        num_extra_memorizations += 1
+    end
 
-        if spec["unit_add"] != default_spec["unit_add"]
-            num_extra_memorizations += 1
-        end
+    if spec["unit_add"] != default_spec["unit_add"]
+        num_extra_memorizations += 1
+    end
 
-        for n in 1:num_extra_memorizations 
-            if n % 2 == 0
-                addend = addend * 3/5
-            end
-            cost += addend * 1.25
+    modifier = (1 + (param_effects_memory_mod isa Dict ? param_effects_memory_mod["CP_extra"] : 0))
+    for n in 1:num_extra_memorizations 
+        if n % 2 == 0
+            addend = addend * 3/5 * modifier
         end
+        cost += addend * 1.25 * modifier
     end
 
     cost
@@ -531,7 +539,10 @@ computational_costs = compute_all_computation_costs()
 old_colors = collect(palette(:tab10))
 modified_colors = [old_colors[1:3]..., old_colors[9], old_colors[4], old_colors[10], old_colors[5:8]...]
 
-accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components(accuracies, memory_costs, computational_costs, modified_colors)
+modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PRGn_10))...]
+# modified_colors_ = [modified_colors_..., map(x -> :burlywood2, tups)...]
+
+accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components(accuracies, memory_costs, computational_costs, modified_colors_)
 
 plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
@@ -579,12 +590,13 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
             s = -1
         end
 
+        CP_extra_modifier = (param_effects_distance_mod isa Dict ? param_effects_distance_mod["CP_extra"] : 1.0)
         if spec1["full_knower_compression"] != "full_knower_compression" && spec2["full_knower_compression"] == "full_knower_compression" 
             # println("hey")
             # @show dist
             if !((spec1["three_definition"] in ["set.value == 3"]) && (spec1["two_definition"] in ["set.value == 2"]) && (spec1["one_definition"] in ["set.value == 1"]))
                 if spec1["two_definition"] in ["set.value == 2"]
-                    c = 10 - param_effects_distance_mod # (30.5 + log(2)/log(9)) / 22.5
+                    c = 10 - (param_effects_distance_mod isa Dict ? param_effects_distance_mod["CP"] : param_effects_distance_mod) # (30.5 + log(2)/log(9)) / 22.5
                     dist = (dist - (dist - 0.1 * c) * minimum([relate_factor * 2, 1.0])) * c
                 else
                     dist = dist * 10
@@ -593,31 +605,42 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
             else
                 dist = 30.5 - 30.4 * relate_factor
                 if !spec1["ANS_reconciled"] && spec2["ANS_reconciled"]
-                    dist += 1.5
+                    dist += 1.5 * CP_extra_modifier
                 end
             end
         end
 
-        # if spec1["full_knower_compression"] != "full_knower_compression" && spec2["ANS_reconciled"]
-        #     dist += 10
-        # end
-
-        if !spec1["ANS_reconciled"] && spec2["unit_add"] == "unit_add_final"
-            dist += 10
+        if spec1["full_knower_compression"] != "full_knower_compression" && spec2["ANS_reconciled"]
+            dist += 10 * CP_extra_modifier
         end
 
-        # TODO: if spec1 does not have singular defined or one defined, if spec2 has one defined, that is very low probability
+        if !spec1["ANS_reconciled"] && spec2["unit_add"] == "unit_add_final"
+            dist += 10 * CP_extra_modifier
+        end
+
+        if ("singular" in keys(spec1["quantifier_structure"])) && ("dual" in keys(spec1["quantifier_structure"])) 
+            if !spec1["quantifier_structure"]["singular"] && spec2["quantifier_structure"]["singular"]
+                dist -= 2.0
+            end
+
+            if !spec1["quantifier_structure"]["dual"] && spec2["quantifier_structure"]["dual"]
+                dist -= 2.0
+            end
+        end
+
         if ("singular" in keys(spec1["quantifier_structure"])) && !spec1["quantifier_structure"]["singular"] && spec1["one_definition"] != "set.value == 1" && spec2["one_definition"] == "set.value == 1" 
-            dist = dist * 100
+            dist += 10
         elseif ("singular" in keys(spec1["quantifier_structure"])) && spec1["quantifier_structure"]["singular"] && spec1["one_definition"] != "set.value == 1" && spec2["one_definition"] == "set.value == 1" 
-            dist = dist / 1.5
-        end        
+            dist -= 0.75
+            # if ("dual" in keys(spec1["quantifier_structure"])) # && spec1["quantifier_structure"]["dual"]
+            #     dist -= 0.75
+            # end
+        end
         
-        # TODO: if spec1 does not have dual defined or two defined, if spec2 has two defined, that is very low probability (if dual is a key in the quantifier dict)
         if ("dual" in keys(spec1["quantifier_structure"])) && !spec1["quantifier_structure"]["dual"] && spec1["two_definition"] != "set.value == 2" && spec2["two_definition"] == "set.value == 2"
-            dist = dist * 100
+            dist += 10
         elseif ("dual" in keys(spec1["quantifier_structure"])) && spec1["quantifier_structure"]["dual"] && spec1["two_definition"] != "set.value == 2" && spec2["two_definition"] == "set.value == 2"
-            dist = dist / 1.5 
+            dist -= 0.75
         end
 
     end
@@ -674,7 +697,7 @@ gamma_c = 1.2 # 1.0 # 1.2
 cost_c = 0.5 # 0.015 # 0.008
 
 # rate at which CP induction `@relate` discovery cost from 3+ knower stage linearly decreases with time
-relate_factor_coefficient = 0.39 # below option can also be experimented with! (new)
+relate_factor_coefficient = 0.35 # below option can also be experimented with! (new)
 # relate_factor_coefficient = sqrt(utility_base / transition_prob_base) * 0.26 # 0.39
 
 accuracies = []
@@ -684,8 +707,9 @@ relate_task_proportion = 0.0
 global relate_factors = [0.0]
 all_distributions = []
 counting_task_proportion = -1.0
+global global_same_probabilities = []
 
-function run_test(test_name_, normalized=true, intervention=false, intervention_small=false, intervention_count=false, save_fig_title=""; param_effects_memory_mod = 0.0, param_effects_distance_mod = 0.0, override_recompute=false, dir_prefix="")
+function run_test(test_name_, normalized=true, intervention=false, intervention_small=false, intervention_count=false, save_fig_title=""; param_effects_memory_mod = 0.0, param_effects_distance_mod = 0.0, override_recompute=false, dir_prefix="", intervention_scale=1.0)
     global test_name = test_name_
     # params_dict["test_name"] = test_name
 
@@ -694,6 +718,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     # plot(individual_dist_plot, grouped_dist_plot, layout=(1, 2))
 
     task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number, quantifier_structure = test_name_to_task_dict[test_name]
+    task_dict = deepcopy(task_dict)
     # params_dict["curriculum"] = Dict(map(k -> k => task_dict[k][2], collect(keys(task_dict))))
 
     global counting_task_proportion = compute_counting_task_proportion(task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number)
@@ -787,8 +812,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     global computational_costs = compute_all_computation_costs() .+ 0.48
     global computational_costs = computational_costs[(length(new_language_names) + 1):end]
 
-    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95]
-    modified_colors = [modified_colors..., map(x -> :burlywood2, tups)...]
+    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
 
     @show new_language_names
     if new_language_names != []
@@ -802,6 +826,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components(accuracies, memory_costs, computational_costs, modified_colors)
     # plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
+    modified_colors = [modified_colors..., map(x -> :burlywood2, tups)...]
     maxs, line_plot, max_utility_plot = plot_utility_evolution(modified_colors)
     # plot(line_plot, max_utility_plot, layout=(2, 1), size=(600, 550))
 
@@ -823,25 +848,25 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
             if intervention_small 
                 # low number 
                 task_dict["give_1"] += 0
-                task_dict["give_2"] += 1
-                task_dict["give_3"] += 1
+                task_dict["give_2"] += 1 * intervention_scale
+                task_dict["give_3"] += 1 * intervention_scale
     
-                if intervention_count 
-                    cultural_counting_emphasis_small_number = 0.3
+                if intervention_count # && intervention_scale != 0.0
+                    cultural_counting_emphasis_small_number = 0.25 + 0.05 * intervention_scale
                 end
 
             else
                 # high number 
                 task_dict["give_4"] += 0
-                task_dict["give_5"] += 0
-                task_dict["give_6"] += 0
+                task_dict["give_5"] += 1 * intervention_scale
+                task_dict["give_6"] += 1 * intervention_scale
                 task_dict["give_7"] += 0
                 task_dict["give_8"] += 0
-                task_dict["give_9"] += 1
-                task_dict["give_10"] += 1
+                task_dict["give_9"] += 0
+                task_dict["give_10"] += 0
 
-                if intervention_count 
-                    cultural_counting_emphasis_large_number = 0.3
+                if intervention_count # && intervention_scale != 0.0
+                    cultural_counting_emphasis_large_number = 0.25 + 0.05 * intervention_scale
                 end
 
             end
@@ -854,6 +879,9 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
             global accuracies = compute_accuracies_efficient(task_dict, normalized, false, intervention, dir_prefix=dir_prefix)
 
             global counting_task_proportion = compute_counting_task_proportion(task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number)
+            
+            # update utility only evolution
+            maxs, line_plot, max_utility_plot = plot_utility_evolution(modified_colors)        
         end
 
         # utility_sum = sum(map(x -> utility_base^(compute_utility(x, t)), 1:length(language_names)))
@@ -865,6 +893,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
         transition_probabilities, _ = compute_transition_probabilities(relate_factor, t, "", param_effects_distance_mod = param_effects_distance_mod)
         next_distribution = map(x -> 0.0, 1:length(language_names))
+
+        push!(global_same_probabilities, transition_probabilities[2][3])
 
         normalizer_jk_dict = Dict()
         for j in 1:length(language_names)
@@ -967,7 +997,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
     (individual_dist_plot, # individual task distribution 
     grouped_dist_plot, # grouped/categorized task distribution
-    accuracy_plot, # accuracy bar plot
+    (accuracy_plot), # accuracy bar plot
     memory_cost_plot, # memory cost bar plot
     computation_cost_plot, # computation cost plot
     line_plot, # utility evolution plot

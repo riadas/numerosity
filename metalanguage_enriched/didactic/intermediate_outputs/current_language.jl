@@ -10,43 +10,43 @@ end
 
 
 function one(set::Union{Exact, Blur})::Bool
-    set.value in [1, 2]
+    set.value == 1
 end
 
 function two(set::Union{Exact, Blur})::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    set.value == 2
 end
 
 function three(set::Union{Exact, Blur})::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    set.value == 3
 end
 
 function four(set::Union{Exact, Blur})::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    set.value == 4
 end
 
 function five(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 function six(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 function seven(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 function eight(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 function nine(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 function ten(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
 end
 
 # ANS
@@ -116,15 +116,9 @@ end
 
 function unit_add(set::NumberRep, prob=false)
     if !prob 
-        sample([nums_to_number_words[set.value + 1], nums_to_number_words[set.value + 2]])
+        nums_to_number_words(set.value + 1)
     else
-        number_word1 = nums_to_number_words[set.value]
-        number_word2 = nums_to_number_words[set.value + 1]
-        for i in 1:5 
-            _ = Base.invokelatest(eval(Meta.parse(number_word1)), Exact(i))
-            _ = Base.invokelatest(eval(Meta.parse(number_word2)), Exact(i))
-        end
-        0.5
+        1.0
     end
 end
 
@@ -147,3 +141,50 @@ function give_n(n::String, prob=false)
 end
 
 
+
+function how_many(set::NumberRep, prob=false)
+    if set isa Exact 
+        matches = []
+        for word in keys(number_words_to_nums)
+            f = eval(Meta.parse(word))
+            if Base.invokelatest(f, set)
+                push!(matches, word)
+            end
+        end 
+
+        if matches != []
+            actual_word = nums_to_number_words[set.value]
+            if actual_word in matches 
+                prob ? no_guess_prob * 1/length(matches) : sample(matches)
+            else
+                (1 - no_guess_prob) * 1/10
+            end
+        else
+            prob ? 1/max_num : sample(collect(keys(number_words_to_nums)))
+        end
+    else
+        # TODO: refactor below
+        probs = Dict([
+            5 => (1)
+            6 => (1/3)
+            7 => (1/5)
+            8 => (1/6)
+            9 => (1/6)
+            10 => (1/6)
+        ])
+
+        prob ? probs[set.value] : noise(set)
+    end
+end
+
+Base.isless(x::Exact, y::Blur) = x.value < y.value
+Base.isless(x::Blur, y::Exact) = x.value < y.value
+
+Base.isequal(x::Exact, y::Blur) = x.value == y.value
+Base.isequal(x::Blur, y::Exact) = x.value == y.value
+
+Base.isgreater(x::Exact, y::Blur) = x.value > y.value
+Base.isgreater(x::Blur, y::Exact) = x.value > y.value
+
+Base.isless(x::NumberWord, y::NumberWord) = x.value < y.value
+Base.isgreater(x::NumberWord, y::NumberWord) = x.value > y.value
