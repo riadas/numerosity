@@ -5,7 +5,7 @@ compute_base = false
 
 transition_prob_identity_base = 0.975
 transition_prob_identity_rate = 0.004 # 0.0003
-transition_prob_base = 9.0 # 2
+transition_prob_base = 20.0 # 2
 utility_base = 20.0
 
 time_step_unit = 0.1 # 0.0005 # 0.00005 
@@ -31,6 +31,6 @@ max_lot_plot,
 max_lots,
 CP_arrival_time,
 one_arrival_time,
-two_arrival_time) = run_test("english", false, false, param_effects_memory_mod = Dict(["CP" => 0.0, "CP_extra" => 0.0, "infinity" => 0.0]), param_effects_distance_mod = Dict(["CP" => 0.0, "CP_extra" => 1.0, "infinity" => 1.0]), override_recompute=true)
+two_arrival_time) = run_test("english", false, false, param_effects_memory_mod = Dict(["CP" => 0.0, "CP_extra" => 0.0, "infinity" => 0.0]), param_effects_distance_mod = Dict(["CP" => 0.0, "CP_extra" => 1.0, "infinity" => 1.0]), override_recompute=false)
 
 p = plot(line_plot, max_utility_plot, dist_plot, max_lot_plot, layout=(4, 1), size=(1000, 2000), legend=false, linewidth=3)

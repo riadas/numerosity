@@ -1,3 +1,4 @@
+
 include("plotting.jl")
 
 current_folder = "metalanguage_enriched/didactic/"
@@ -620,9 +621,6 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
                 # dist = dist * 10
             else
                 dist = 30.5 - 30.4 * relate_factor
-                if !spec1["ANS_reconciled"] && spec2["ANS_reconciled"]
-                    dist += 1.5 * CP_extra_modifier
-                end
             end
         end
 
@@ -630,7 +628,7 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
             dist += 10 * CP_extra_modifier
         end
 
-        if !spec1["ANS_reconciled"] && spec2["unit_add"] == "unit_add_final"
+        if spec1["full_knower_compression"] != "full_knower_compression" && spec2["unit_add"] == "unit_add_final"
             dist += 10 * CP_extra_modifier
         end
 
@@ -672,7 +670,7 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
 end
 
 function compute_transition_probabilities(relate_factor, t, title=""; param_effects_distance_mod = 0.0)
-    transition_prob_identity = transition_prob_identity_base - transition_prob_identity_rate * t
+    # transition_prob_identity = transition_prob_identity_base - transition_prob_identity_rate * t
     heatmap_values = []
     for l1 in language_names 
         push!(heatmap_values, [])
@@ -681,10 +679,11 @@ function compute_transition_probabilities(relate_factor, t, title=""; param_effe
             l2_spec = language_name_to_spec[l2]
             dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, param_effects_distance_mod = param_effects_distance_mod)
             if dist == 0
-                transition_prob = transition_prob_identity
+                # transition_prob = transition_prob_identity
+                transition_prob = transition_prob_base^(-transition_prob_identity_rate * t) # transition_prob_base^(0)
             else
                 # if s == -1 
-                    transition_prob = (1 - transition_prob_identity) * transition_prob_base^(-dist)
+                    transition_prob = transition_prob_base^(-dist)
                 # else
                 #     transition_prob = 0
                 # end
@@ -852,6 +851,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
         end
     end
     @show computational_costs
+    computational_costs = zeros(length(computational_costs))
 
     accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components(accuracies, memory_costs, computational_costs, modified_colors)
     # plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
