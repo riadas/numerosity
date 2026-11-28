@@ -7,7 +7,8 @@ repeat_suffix = ""
 # GENERATE LANGUAGES
 include("define_languages.jl")
 all_languages_bool = (@isdefined all_languages_bool) ? all_languages_bool : false
-language_names, language_names_pretty, language_name_to_spec, tups = generate_languages(all_languages=all_languages_bool)
+infinity_languages_bool = (@isdefined infinity_languages_bool) ? infinity_languages_bool : false
+language_names, language_names_pretty, language_name_to_spec, tups = generate_languages(all_languages=all_languages_bool, infinity_languages=infinity_languages_bool)
 
 function get_language_name(language_identifier)
     if language_identifier isa Int # language index used
@@ -73,6 +74,9 @@ function generate_task_distribution()
 
         "unit_add_1" => 4.0, 
         "unit_add_2" => 4.0,
+
+        "generative_syntax_task" => 0.0,
+        "infinity_understanding_task" => 0.0,
     ])
 
     slovenian_dataset = deepcopy(english_dataset)
@@ -516,6 +520,15 @@ function compute_memory_cost(spec, param_effects_memory_mod=0.0)
         cost += addend * 1.25 * modifier
     end
 
+    # infinity understanding
+    if spec["generative_syntax"]
+        cost += addend * 2
+    end
+
+    if spec["infinity_understanding"]
+        cost += addend * 0.75 * (1 + ((param_effects_memory_mod isa Dict) ? param_effects_memory_mod["infinity"] : 0))
+    end
+
     cost
 end
 
@@ -539,7 +552,10 @@ computational_costs = compute_all_computation_costs()
 old_colors = collect(palette(:tab10))
 modified_colors = [old_colors[1:3]..., old_colors[9], old_colors[4], old_colors[10], old_colors[5:8]...]
 
-modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PRGn_10))...]
+modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
+if infinity_languages_bool 
+    modified_colors_ = [modified_colors_..., reverse(collect(palette(:acton10))[1:9])...]
+end
 # modified_colors_ = [modified_colors_..., map(x -> :burlywood2, tups)...]
 
 accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components(accuracies, memory_costs, computational_costs, modified_colors_)
@@ -643,6 +659,13 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
             dist -= 0.75
         end
 
+        # infinity understanding 
+        if !spec1["infinity_understanding"] && spec2["infinity_understanding"]
+            if !spec1["generative_syntax"] && spec1["unit_add"] != "unit_add_final"
+                dist += 10 * (param_effects_distance_mod isa Dict ? param_effects_distance_mod["infinity"] : 1.0)
+            end
+        end        
+
     end
 
     (dist, s)
@@ -660,11 +683,11 @@ function compute_transition_probabilities(relate_factor, t, title=""; param_effe
             if dist == 0
                 transition_prob = transition_prob_identity
             else
-                if s == -1 
+                # if s == -1 
                     transition_prob = (1 - transition_prob_identity) * transition_prob_base^(-dist)
-                else
-                    transition_prob = 0
-                end
+                # else
+                #     transition_prob = 0
+                # end
             end
             push!(heatmap_values[end], transition_prob)
         end
@@ -709,9 +732,13 @@ all_distributions = []
 counting_task_proportion = -1.0
 global global_same_probabilities = []
 
-function run_test(test_name_, normalized=true, intervention=false, intervention_small=false, intervention_count=false, save_fig_title=""; param_effects_memory_mod = 0.0, param_effects_distance_mod = 0.0, override_recompute=false, dir_prefix="", intervention_scale=1.0)
+function run_test(test_name_, normalized=true, intervention=false, intervention_small=false, intervention_count=false, save_fig_title=""; param_effects_memory_mod = 0.0, param_effects_distance_mod = 0.0, override_recompute=false, dir_prefix="", intervention_scale=1.0, infinity_task_intervention=false)
     global test_name = test_name_
     # params_dict["test_name"] = test_name
+
+    if infinity_task_intervention && !intervention 
+        intervention = true
+    end
 
     individual_dist_plot = plot_individual_task_distribution(test_name)
     grouped_dist_plot = plot_grouped_task_distribution(test_name)
@@ -813,6 +840,9 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     global computational_costs = computational_costs[(length(new_language_names) + 1):end]
 
     modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
+    if infinity_languages_bool 
+        modified_colors = [modified_colors..., reverse(collect(palette(:acton10))[1:9])...]
+    end
 
     @show new_language_names
     if new_language_names != []
@@ -832,6 +862,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
     three_knower_stage_reached = false
     three_knower_stage_intervention_made = false
+    unit_stage_reached = false 
+    infinity_task_intervention_made = false
     global relate_factors = [0.0]
     max_lot_indexes = [1]
     max_lots = [language_names_pretty[1]]
@@ -841,47 +873,68 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     push!(all_distributions, curr_distribution)
     for t in 0:time_step_unit:num_time_steps*time_step_unit
 
-        if intervention && three_knower_stage_reached && !three_knower_stage_intervention_made
-            # add intervention 
-            three_knower_stage_intervention_made = true
+        if intervention 
+            if !infinity_task_intervention && three_knower_stage_reached && !three_knower_stage_intervention_made
 
-            if intervention_small 
-                # low number 
-                task_dict["give_1"] += 0
-                task_dict["give_2"] += 1 * intervention_scale
-                task_dict["give_3"] += 1 * intervention_scale
-    
-                if intervention_count # && intervention_scale != 0.0
-                    cultural_counting_emphasis_small_number = 0.25 + 0.05 * intervention_scale
+                # add intervention 
+                three_knower_stage_intervention_made = true
+
+                if intervention_small 
+                    # low number 
+                    task_dict["give_1"] += 0
+                    task_dict["give_2"] += 1 * intervention_scale
+                    task_dict["give_3"] += 1 * intervention_scale
+        
+                    if intervention_count # && intervention_scale != 0.0
+                        cultural_counting_emphasis_small_number = 0.25 + 0.0625 * intervention_scale
+                    end
+
+                else
+                    # high number 
+                    task_dict["give_4"] += 0
+                    task_dict["give_5"] += 1 * intervention_scale
+                    task_dict["give_6"] += 1 * intervention_scale
+                    task_dict["give_7"] += 0
+                    task_dict["give_8"] += 0
+                    task_dict["give_9"] += 0
+                    task_dict["give_10"] += 0
+
+                    if intervention_count # && intervention_scale != 0.0
+                        cultural_counting_emphasis_large_number = 0.25 + 0.0625 * intervention_scale
+                    end
+
                 end
+                
+                # counting context vs. no counting context
+                # cultural_counting_emphasis_small_number = 0.5
+                # cultural_counting_emphasis_large_number = 0.5
 
-            else
-                # high number 
-                task_dict["give_4"] += 0
-                task_dict["give_5"] += 1 * intervention_scale
-                task_dict["give_6"] += 1 * intervention_scale
-                task_dict["give_7"] += 0
-                task_dict["give_8"] += 0
-                task_dict["give_9"] += 0
-                task_dict["give_10"] += 0
+                # recompute accuracies and counting_task_proportion
+                global accuracies = compute_accuracies_efficient(task_dict, normalized, false, intervention, dir_prefix=dir_prefix)
 
-                if intervention_count # && intervention_scale != 0.0
-                    cultural_counting_emphasis_large_number = 0.25 + 0.05 * intervention_scale
-                end
+                global counting_task_proportion = compute_counting_task_proportion(task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number)
+                
+                # update utility only evolution
+                maxs, line_plot, max_utility_plot = plot_utility_evolution(modified_colors)        
+            end
+
+            if infinity_task_intervention && unit_stage_reached && !infinity_task_intervention_made 
+
+                # add intervention 
+                infinity_task_intervention_made = true
+                task_dict["generative_syntax_task"] += 2.5
+                task_dict["infinity_understanding_task"] += 2
+
+                # recompute accuracies and counting_task_proportion
+                global accuracies = compute_accuracies_efficient(task_dict, normalized, false, intervention, dir_prefix=dir_prefix)
+
+                global counting_task_proportion = compute_counting_task_proportion(task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number)
+                
+                # update utility only evolution
+                maxs, line_plot, max_utility_plot = plot_utility_evolution(modified_colors)
 
             end
-            
-            # counting context vs. no counting context
-            # cultural_counting_emphasis_small_number = 0.5
-            # cultural_counting_emphasis_large_number = 0.5
 
-            # recompute accuracies and counting_task_proportion
-            global accuracies = compute_accuracies_efficient(task_dict, normalized, false, intervention, dir_prefix=dir_prefix)
-
-            global counting_task_proportion = compute_counting_task_proportion(task_dict, cultural_counting_emphasis_small_number, cultural_counting_emphasis_large_number)
-            
-            # update utility only evolution
-            maxs, line_plot, max_utility_plot = plot_utility_evolution(modified_colors)        
         end
 
         # utility_sum = sum(map(x -> utility_base^(compute_utility(x, t)), 1:length(language_names)))
@@ -934,6 +987,10 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
         if max_lots[end] == "three knower" && !three_knower_stage_reached
             three_knower_stage_reached = true
+        end
+
+        if max_lots[end] == "CP unit knower" && !unit_stage_reached
+            unit_stage_reached = true
         end
 
     end

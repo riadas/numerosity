@@ -121,6 +121,9 @@ default_spec = Dict([
     "give_n_definition" => "give_n_standard_definition", # give_n_passive_count_definition
     "approx" => false,
     "quantifier_structure" => Dict(),
+
+    "generative_syntax" => false, 
+    "infinity_understanding" => false,
 ])
 
 specs = []

@@ -31,6 +31,6 @@ max_lot_plot,
 max_lots,
 CP_arrival_time,
 one_arrival_time,
-two_arrival_time) = run_test("english", false, true, param_effects_memory_mod = Dict(["CP" => 0.0, "CP_extra" => 0.0]), param_effects_distance_mod = Dict(["CP" => 0.0, "CP_extra" => 1.0]), override_recompute=false, intervention_scale = 4.0)
+two_arrival_time) = run_test("english", false, false, param_effects_memory_mod = Dict(["CP" => 0.0, "CP_extra" => 0.0, "infinity" => 0.0]), param_effects_distance_mod = Dict(["CP" => 0.0, "CP_extra" => 1.0, "infinity" => 1.0]), override_recompute=true)
 
-plot(line_plot, max_utility_plot, dist_plot, max_lot_plot, layout=(4, 1), size=(1000, 2000), legend=false, linewidth=3)
+p = plot(line_plot, max_utility_plot, dist_plot, max_lot_plot, layout=(4, 1), size=(1000, 2000), legend=false, linewidth=3)

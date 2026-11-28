@@ -1,6 +1,6 @@
 include("../run_inference.jl")
 
-function generate_languages(;all_languages=false)
+function generate_languages(;all_languages=false, infinity_languages=false)
     language_names = map(x -> "L$(x)", 0:7)
     language_names = [language_names[1:3]..., "L2.5", "L3", "L3.5", language_names[5:end]...]
 
@@ -111,6 +111,30 @@ function generate_languages(;all_languages=false)
         
         push!(language_names, new_language_names...)
         push!(language_names_pretty, new_language_names_pretty...)
+    end
+
+    # extra infinity understanding languages 
+    if infinity_languages 
+        CP_language_names = ["L5", "L6", "L7"]
+        syntax_and_infinity_value_pairs = [(false, true), (true, false), (true, true)]
+        for language_name in CP_language_names 
+            spec = language_name_to_spec[language_name]
+
+            for p in syntax_and_infinity_value_pairs 
+                new_spec = deepcopy(spec)
+                new_spec["generative_syntax"] = p[1]
+                new_spec["infinity_understanding"] = p[2]
+
+                S_num = p[1] ? 2 : 1 
+                I_num = p[2] ? 2 : 1
+                new_language_name = "$(language_name)S$(S_num)I$(I_num)"
+                new_language_name_pretty = "$(new_language_name)_$(new_language_name)_number_syntax_$(p[1])_infinity_$(p[2])"
+            
+                language_name_to_spec[new_language_name] = new_spec
+                push!(language_names, new_language_name)
+                push!(language_names_pretty, new_language_name_pretty)
+            end
+        end
     end
 
     tups = []

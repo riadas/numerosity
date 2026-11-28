@@ -82,6 +82,15 @@ struct More <: Task
     output::NumberWord
 end
 
+struct GenerativeSyntax <: Task 
+    input::String
+    output::String
+end
+
+struct Infinity <: Task 
+    input::Nothing
+end
+
 max_num = 10
 number_words_to_nums = Dict([
     "one" => 1,
@@ -386,6 +395,30 @@ end
 # give n
 function count_active(x::NumberRep)
     map(a -> nums_to_number_words[a], 1:x.value)
+end
+
+function generative_syntax(x::String, prob=false)
+    if !prob
+        Base.invokelatest(next_word, x)
+    else
+        if Base.invokelatest(next_word, x) == "" 
+            0.1
+        else
+            1.0
+        end
+    end
+end
+
+function infinity(x::Nothing, prob=false)
+    if !prob 
+        infinity_understanding
+    else
+        if infinity_understanding 
+            1.0
+        else
+            0.5
+        end
+    end
 end
 
 function evaluate(task)

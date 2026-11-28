@@ -61,6 +61,19 @@ function generate_language(spec)
     language = replace(language, "[singular]" => singular)
     language = replace(language, "[dual]" => dual)
 
+
+    if spec["generative_syntax"] 
+        language = replace(language, "[next_word_defn]" => next_word_final)
+    else
+        language = replace(language, "[next_word_defn]" => next_word_base)
+    end
+
+    if spec["infinity_understanding"] 
+        language = replace(language, "[infinity_understanding]" => "infinity_understanding = true")
+    else
+        language = replace(language, "[infinity_understanding]" => "infinity_understanding = false")
+    end
+
     return language
 end
 
@@ -150,7 +163,56 @@ end
 
 [give_n_definition]
 
+[next_word_defn]
+
+[infinity_understanding]
+
 """
+
+next_word_base = """
+function next_word(word::String)::String
+    if word in number_words_small && word != number_words_small[end] 
+        i = findall(x -> x == word, number_words_small)[1]
+        number_words_small[i + 1]
+    else
+        ""
+    end
+end
+"""
+
+next_word_final = """
+function next_word(word::String)::String
+    parts = split(word, " ")
+    if length(parts) == 1 
+        if parts[1] in number_words && word != number_words[end] 
+            i = findall(x -> x == word, number_words)[1]
+            number_words[i + 1]
+        elseif parts[1] in decades
+            "\$(parts[1]) one"
+        elseif parts[1] == "nineteen"
+            "twenty"
+        else
+            ""
+        end
+    elseif parts[2] == "nine"
+        if parts[1] != "ninety"
+            i = findall(x -> x == parts[1], decades)[1]
+            "\$(decades[i + 1])"
+        else
+            "one hundred"
+        end
+    elseif parts[2] != "hundred"
+        i = findall(x -> x == parts[2], number_words_small)[1]
+        "\$(parts[1]) \$(number_words_small[i + 1])"
+    else
+        ""
+    end
+end
+"""
+
+number_words_small = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+number_words = [number_words_small..., "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+decades = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 
 singular_base = ""
 dual_base = ""

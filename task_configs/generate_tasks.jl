@@ -60,6 +60,12 @@ more_2 = More((NumberWord(6), NumberWord(9)))
 unit_add_1 = UnitAdd(Exact(5))
 unit_add_2 = UnitAdd(Exact(8))
 
+# generative syntax tasks 
+generative_syntax_task = GenerativeSyntax("fifty", "fifty one")
+
+# infinity understanding tasks 
+infinity_understanding_task = Infinity(nothing)
+
 tasks = [
     give_1, # = GiveN("one")
     give_2, # = GiveN("two")
@@ -107,5 +113,8 @@ tasks = [
     more_2,
 
     unit_add_1,
-    unit_add_2
+    unit_add_2,
+
+    generative_syntax_task,
+    infinity_understanding_task
 ]

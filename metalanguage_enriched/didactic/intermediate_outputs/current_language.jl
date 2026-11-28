@@ -141,6 +141,18 @@ function give_n(n::String, prob=false)
 end
 
 
+function next_word(word::String)::String
+    if word in number_words_small && word != number_words_small[end] 
+        i = findall(x -> x == word, number_words_small)[1]
+        number_words_small[i + 1]
+    else
+        ""
+    end
+end
+
+
+infinity_understanding = false
+
 
 function how_many(set::NumberRep, prob=false)
     if set isa Exact 
