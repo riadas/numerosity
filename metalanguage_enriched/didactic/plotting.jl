@@ -125,7 +125,7 @@ function plot_utility_evolution(colors)
     max_yvals = 0.0
     min_yvals = 0.0
     for i in 1:length(language_names)
-        y_vals = map(x -> compute_utility(i, x), x_vals)
+        y_vals = map(x -> compute_utility(i, x, accuracies, memory_costs, computational_costs), x_vals)
         max_yvals = maximum([max_yvals, maximum(y_vals)])
         min_yvals = minimum([min_yvals, minimum(y_vals)])
 

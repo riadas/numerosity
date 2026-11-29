@@ -568,7 +568,7 @@ accuracy_plot, memory_cost_plot, computation_cost_plot = plot_utility_components
 plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
 # COMPUTE UTILITY FUNCTION
-function compute_utility(language_index, t)
+function compute_utility(language_index, t, accuracies, memory_costs, computational_costs)
     unscaled_utility = gamma_c*t*accuracies[language_index] - cost_c * (memory_costs[language_index] + computational_costs[language_index] - 0.50)
     # @show unscaled_utility
     10 * (0.3 * (unscaled_utility - 0.7) - 20)
@@ -576,6 +576,7 @@ end
 
 # COMPUTE DISCOVERY COSTS
 function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_distance_mod = 0.0)
+    related_factor_used = false
     dist = 0
     for k in keys(spec1)
         if !occursin("quantifier", k)
@@ -619,12 +620,14 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
                 if spec1["two_definition"] in ["set.value == 2"]
                     c = 10 - (param_effects_distance_mod isa Dict ? param_effects_distance_mod["CP"] : param_effects_distance_mod) # (30.5 + log(2)/log(9)) / 22.5
                     dist = (dist - (dist - 0.1 * c) * minimum([relate_factor * 2, 1.0])) * c
+                    related_factor_used = true
                 else
                     dist = dist * 10
                 end
                 # dist = dist * 10
             else
                 dist = 30.5 - 30.4 * relate_factor
+                related_factor_used = true
             end
         end
 
@@ -670,37 +673,41 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
 
     end
 
-    (dist, s)
+    (dist, s, related_factor_used)
 end
 
 function compute_transition_probabilities(relate_factor, t, title=""; param_effects_distance_mod = 0.0)
     # transition_prob_identity = transition_prob_identity_base - transition_prob_identity_rate * t
     N = length(language_names)
-    heatmap_values = zeros(N, N)
-    for i in 1:N 
-        l1 = language_names[i] 
+    heatmap_values = Matrix{Float64}(undef, N, N)
+    relate_indices = CartesianIndex{2}[]
+
+    specs = [language_name_to_spec[language_names[i]] for i in 1:N]
+
+    @inbounds for i in 1:N 
+        l1_spec = specs[i]
         for j in 1:N
-            l2 = language_names[j] 
-            l1_spec = language_name_to_spec[l1]
-            l2_spec = language_name_to_spec[l2]
-            dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, param_effects_distance_mod = param_effects_distance_mod)
-            if dist == 0
+            l2_spec = specs[j]
+            dist, s, relate_factor_used = distance_between_specs(l1_spec, l2_spec, relate_factor, param_effects_distance_mod = param_effects_distance_mod)
+            if relate_factor_used
+                transition_dist = 0.0 # placeholder; changed in simulation (time dependence)
+                push!(relate_indices, CartesianIndex(i, j))
+            elseif dist == 0 
                 # transition_prob = transition_prob_identity
-                transition_prob = transition_prob_base^(-transition_prob_identity_rate * t) # transition_prob_base^(0)
+                transition_dist = 0.0 # placeholder; changed in simulation (time dependence) # -transition_prob_identity_rate * t # transition_prob_base^(0)
             else
                 # if s == -1 
-                    transition_prob = transition_prob_base^(-dist)
+                    transition_dist = -dist
                 # else
                 #     transition_prob = 0
                 # end
             end
-            heatmap_values[i, j] = transition_prob
+            heatmap_values[i, j] = transition_dist
         end
     end
-    heatmap_values ./= sum(heatmap_values, dims=2)
 
     # heatmap_values_matrix = reshape(vcat(heatmap_values...), (length(language_names), length(language_names)))
-    heatmap_values, nothing # heatmap(language_names, language_names, heatmap_values_matrix, aspect_ratio=:equal, clims=(0.0, 1.0), title=title, xrotation=270, tickfontsize=5, titlefontsize=11)
+    heatmap_values, relate_indices # heatmap(language_names, language_names, heatmap_values_matrix, aspect_ratio=:equal, clims=(0.0, 1.0), title=title, xrotation=270, tickfontsize=5, titlefontsize=11)
 end
 
 function get_transition_distribution(transition_probabilities, start_index) # from language with index start_index
@@ -762,6 +769,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     @show language_names
     global language_names = filter(l -> !(occursin("L00", l) || occursin("L01", l) || occursin("L02", l)), language_names)
     global language_names_pretty = filter(l -> !(occursin("L00", l) || occursin("L01", l) || occursin("L02", l)), language_names_pretty)
+
+    accuracies = accuracies
 
     if quantifier_structure != []
         println("hello")
@@ -831,18 +840,18 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
         # recompute accuracies 
         quantifier_task_proportion = 0.7
-        global accuracies = compute_accuracies_efficient(task_dict, normalized, override_recompute ? false : true, false, quantifier_task_proportion, dir_prefix=dir_prefix) # TEMP -- original, stable value is: true, false
+        accuracies = compute_accuracies_efficient(task_dict, normalized, override_recompute ? false : true, false, quantifier_task_proportion, dir_prefix=dir_prefix) # TEMP -- original, stable value is: true, false
     else
-        global accuracies = compute_accuracies_efficient(task_dict, normalized, dir_prefix=dir_prefix)
+        accuracies = compute_accuracies_efficient(task_dict, normalized, dir_prefix=dir_prefix)
     end
 
     # accuracies[1] = 0.0
     
     # COSTS 
-    global memory_costs = compute_all_memory_costs(param_effects_memory_mod)
-    global memory_costs = memory_costs .* 2
-    global computational_costs = compute_all_computation_costs() .+ 0.48
-    global computational_costs = computational_costs[(length(new_language_names) + 1):end]
+    memory_costs = compute_all_memory_costs(param_effects_memory_mod)
+    memory_costs = memory_costs .* 2
+    computational_costs = compute_all_computation_costs() .+ 0.48
+    computational_costs = computational_costs[(length(new_language_names) + 1):end]
 
     modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
     if infinity_languages_bool 
@@ -873,23 +882,31 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     curr_distribution = zeros(length(language_names))
     curr_distribution[1] = 1.0
 
-    global utility_matrix = Matrix{Float64}(undef, length(language_names), length(language_names))
-    global utility_vector = Vector{Float64}(undef, length(language_names))
-    global next_distribution = Vector{Float64}(undef, length(language_names))
+    utility_matrix = Matrix{Float64}(undef, length(language_names), length(language_names))
+    utility_vector = Vector{Float64}(undef, length(language_names))
+    next_distribution = Vector{Float64}(undef, length(language_names))
     
     time_steps_N = length(0:time_step_unit:num_time_steps*time_step_unit) + 1
 
-    global all_distributions = [zeros(length(language_names)) for _ in 1:time_steps_N]
+    all_distributions = [zeros(length(language_names)) for _ in 1:time_steps_N]
     all_distributions[1] = curr_distribution
         
-    global max_lot_indexes = Vector{Int}(undef, time_steps_N)
+    max_lot_indexes = Vector{Int}(undef, time_steps_N)
     max_lot_indexes[1] = 1
 
-    global max_lots = Vector{String}(undef, time_steps_N)
+    max_lots = Vector{String}(undef, time_steps_N)
     max_lots[1] = language_names_pretty[1]
 
-    global relate_factors = Vector{Float64}(undef, time_steps_N)
+    relate_factors = Vector{Float64}(undef, time_steps_N)
     relate_factors[1] = 0.0
+
+    log_transition_prob_base = log(transition_prob_base)
+    lang_names_N = length(language_names_pretty)
+    specs = [language_name_to_spec[language_names[i]] for i in 1:lang_names_N]
+
+    # base transition probabilities, i.e. non-time-varying distances; other have placeholder values that will be updated in simulation (loop)
+    transition_distances, relate_indices = compute_transition_probabilities(relate_factors[1], 0, "", param_effects_distance_mod = param_effects_distance_mod)
+    transition_probabilities = Matrix{Float64}(undef, lang_names_N, lang_names_N)
 
     time_index = 1
     for t in 0:time_step_unit:num_time_steps*time_step_unit
@@ -965,13 +982,32 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
         relate_factor = relate_factor > 1 ? 1 : relate_factor
         relate_factors[time_index] = relate_factor
 
-        transition_probabilities, _ = compute_transition_probabilities(relate_factor, t, "", param_effects_distance_mod = param_effects_distance_mod)
+        # base transition probabilities, i.e. non-time-varying distances; other have placeholder values that will be updated in simulation (loop)
+        transition_probabilities .= transition_distances
 
-        # push!(global_same_probabilities, transition_probabilities[2][3])
+        # update transition_probabilities for time-varying indices 
+        ## diagonal value 
+        diag_val = -transition_prob_identity_rate * t
+        @inbounds for i in 1:lang_names_N 
+            transition_probabilities[i, i] = diag_val
+        end
 
-        #####
-        utility_vector .= map(i -> compute_utility(i, t), 1:length(language_names))
-        utility_vector .= utility_base .^ utility_vector
+        ## relate values 
+        @inbounds for idx in relate_indices 
+            transition_probabilities[idx] = -distance_between_specs(specs[idx[1]], specs[idx[2]], relate_factor, param_effects_distance_mod = param_effects_distance_mod)[1]
+        end
+
+        AppleAccelerate.vsmul!(vec(transition_probabilities), vec(transition_probabilities), log_transition_prob_base)
+        AppleAccelerate.exp!(transition_probabilities, transition_probabilities)
+
+        transition_probabilities ./= sum(transition_probabilities, dims=2)        
+        # push!(global_same_probabilities, transition_probabilities[2][3]]
+
+        @inbounds for i in 1:length(language_names) 
+            utility_vector[i] = compute_utility(i, t, accuracies, memory_costs, computational_costs)
+        end
+        AppleAccelerate.vsmul!(utility_vector, utility_vector, log(utility_base))
+        AppleAccelerate.exp!(utility_vector, utility_vector)
 
         utility_matrix .= transpose(transition_probabilities) .* utility_vector
         utility_matrix ./= sum(utility_matrix, dims=1)
@@ -998,9 +1034,6 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
             unit_stage_reached = true
         end
 
-        # println("place 3")
-        # @show next_distribution
-
     end
 
     max_lot_plot = bar(ones(length(max_lots)), color = map(i -> modified_colors[i], max_lot_indexes), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
@@ -1025,6 +1058,10 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     #         push!(heatmap_values[end], dist)
     #     end
     # end
+
+    global accuracies = accuracies 
+    global memory_costs = memory_costs 
+    global computational_costs = computational_costs
 
     dist_plot = nothing
     dist_xs = collect(0:time_step_unit:num_time_steps*time_step_unit)
