@@ -1,5 +1,6 @@
 
 include("type_system_exploration_base.jl")
+include("compiler_utils.jl") 
 
 inverse_rules = [("add_obj", "remove_obj"), 
                  ("next_word", "prev_word"),
@@ -13,7 +14,7 @@ inverse_rules_dict = Dict(map(r -> r[1] => r[2], inverse_rules))
 
 number_list = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
-function compile(lang_str::String; pretty=true)
+function compile(lang_str::String; pretty=true, dir_prefix="")
     # evaluate non-@-based code first
 
     lines = split(lang_str, "\n")
@@ -27,7 +28,7 @@ function compile(lang_str::String; pretty=true)
         write(f, non_macro_segment)
     end
 
-    include("$(dir_prefix)/type_intermediate.jl")
+    # include("type_intermediate.jl")
 
     # then evaluate nested @'s inside @macro definitions
     
@@ -114,6 +115,7 @@ function compile(lang_str::String; pretty=true)
 end
 
 function match_expand(macro_str::String, str::String)
+    @show macro_str
     all_lines = split(str, "\n")
     lines = split(replace(macro_str, "\t" => ""), "\n")
     match_line = filter(x -> occursin("@match", x), lines)[1]
@@ -383,9 +385,11 @@ end"""
     println("COMPRESSED REPRESENTATION")
     println(compressed_repr)
 
-    compiled_repr = compile(compressed_repr, pretty=true)
+    # compiled_repr = compile(compressed_repr, pretty=true, dir_prefix=dir_prefix)
 
-    (new_components, compressed_repr, compiled_repr)
+    # (new_components, compressed_repr, compiled_repr)
+    (new_components, compressed_repr, "")
+
 end
 
 type_system_template = """# ----- TYPE SYSTEM ----- 

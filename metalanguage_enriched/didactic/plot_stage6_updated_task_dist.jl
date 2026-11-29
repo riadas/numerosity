@@ -29,7 +29,7 @@ end
 
 # GENERATE TYPE SYSTEM CODE 
 include("compiler.jl")
-# language_name_to_type_system = generate_type_systems(define_langs=true)
+language_name_to_type_system = generate_type_systems(define_langs=true, dir_prefix="metalanguage_enriched/didactic") 
 
 function visualize_type_system(language_identifier; option="all")
     language_name = get_language_name(language_identifier)
