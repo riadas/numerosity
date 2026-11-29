@@ -1,5 +1,9 @@
 
+
+
 include("plotting.jl")
+using LinearAlgebra 
+using AppleAccelerate
 
 current_folder = "metalanguage_enriched/didactic/"
 # current_folder = ""
@@ -671,10 +675,12 @@ end
 
 function compute_transition_probabilities(relate_factor, t, title=""; param_effects_distance_mod = 0.0)
     # transition_prob_identity = transition_prob_identity_base - transition_prob_identity_rate * t
-    heatmap_values = []
-    for l1 in language_names 
-        push!(heatmap_values, [])
-        for l2 in language_names 
+    N = length(language_names)
+    heatmap_values = zeros(N, N)
+    for i in 1:N 
+        l1 = language_names[i] 
+        for j in 1:N
+            l2 = language_names[j] 
             l1_spec = language_name_to_spec[l1]
             l2_spec = language_name_to_spec[l2]
             dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, param_effects_distance_mod = param_effects_distance_mod)
@@ -688,13 +694,13 @@ function compute_transition_probabilities(relate_factor, t, title=""; param_effe
                 #     transition_prob = 0
                 # end
             end
-            push!(heatmap_values[end], transition_prob)
+            heatmap_values[i, j] = transition_prob
         end
-        heatmap_values[end] = heatmap_values[end] ./ sum(heatmap_values[end])
     end
+    heatmap_values ./= sum(heatmap_values, dims=2)
 
-    heatmap_values_matrix = reshape(vcat(heatmap_values...), (length(language_names), length(language_names)))
-    heatmap_values, heatmap(language_names, language_names, heatmap_values_matrix, aspect_ratio=:equal, clims=(0.0, 1.0), title=title, xrotation=270, tickfontsize=5, titlefontsize=11)
+    # heatmap_values_matrix = reshape(vcat(heatmap_values...), (length(language_names), length(language_names)))
+    heatmap_values, nothing # heatmap(language_names, language_names, heatmap_values_matrix, aspect_ratio=:equal, clims=(0.0, 1.0), title=title, xrotation=270, tickfontsize=5, titlefontsize=11)
 end
 
 function get_transition_distribution(transition_probabilities, start_index) # from language with index start_index
@@ -864,15 +870,30 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     three_knower_stage_intervention_made = false
     unit_stage_reached = false 
     infinity_task_intervention_made = false
-    global relate_factors = [0.0]
-    max_lot_indexes = [1]
-    max_lots = [language_names_pretty[1]]
-    curr_distribution = map(x -> 0.0, 1:length(language_names))
+    curr_distribution = zeros(length(language_names))
     curr_distribution[1] = 1.0
-    global all_distributions = []
-    push!(all_distributions, curr_distribution)
-    for t in 0:time_step_unit:num_time_steps*time_step_unit
 
+    global utility_matrix = Matrix{Float64}(undef, length(language_names), length(language_names))
+    global utility_vector = Vector{Float64}(undef, length(language_names))
+    global next_distribution = Vector{Float64}(undef, length(language_names))
+    
+    time_steps_N = length(0:time_step_unit:num_time_steps*time_step_unit) + 1
+
+    global all_distributions = [zeros(length(language_names)) for _ in 1:time_steps_N]
+    all_distributions[1] = curr_distribution
+        
+    global max_lot_indexes = Vector{Int}(undef, time_steps_N)
+    max_lot_indexes[1] = 1
+
+    global max_lots = Vector{String}(undef, time_steps_N)
+    max_lots[1] = language_names_pretty[1]
+
+    global relate_factors = Vector{Float64}(undef, time_steps_N)
+    relate_factors[1] = 0.0
+
+    time_index = 1
+    for t in 0:time_step_unit:num_time_steps*time_step_unit
+        time_index += 1
         if intervention 
             if !infinity_task_intervention && three_knower_stage_reached && !three_knower_stage_intervention_made
 
@@ -939,59 +960,46 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
         # utility_sum = sum(map(x -> utility_base^(compute_utility(x, t)), 1:length(language_names)))
         
-        relate_factor = relate_factors[end]
+        relate_factor = relate_factors[time_index - 1]
         relate_factor = relate_factor + time_step_unit * counting_task_proportion * relate_factor_coefficient # 0.39 # 0.45
         relate_factor = relate_factor > 1 ? 1 : relate_factor
-        push!(relate_factors, relate_factor)
+        relate_factors[time_index] = relate_factor
 
         transition_probabilities, _ = compute_transition_probabilities(relate_factor, t, "", param_effects_distance_mod = param_effects_distance_mod)
-        next_distribution = map(x -> 0.0, 1:length(language_names))
 
-        push!(global_same_probabilities, transition_probabilities[2][3])
+        # push!(global_same_probabilities, transition_probabilities[2][3])
 
-        normalizer_jk_dict = Dict()
-        for j in 1:length(language_names)
-            normalizer = 0.0
-            for k in 1:length(language_names)
-                transition_prob_k = transition_probabilities[j][k]
-                utility_k = utility_base^(compute_utility(k, t))
-                normalizer += transition_prob_k * utility_k
-            end
-            normalizer_jk_dict[j] = normalizer
-        end
+        #####
+        utility_vector .= map(i -> compute_utility(i, t), 1:length(language_names))
+        utility_vector .= utility_base .^ utility_vector
 
-        for i in 1:length(language_names)
-            total = 0.0
-            utility = utility_base^(compute_utility(i, t))
-            for j in 1:length(language_names)
-                transition_prob = transition_probabilities[j][i]
-                # if (j in [1, 2, 3, 4]) &&  (i in [8, 9, 10])
-                #     transition_prob = 0
-                # end
-                normalizer = normalizer_jk_dict[j]
-                total += curr_distribution[j] * (transition_prob * utility / normalizer)
-                # total += transition_prob * utility * curr_distribution[j]
-            end
-            next_distribution[i] = total
-        end
-        next_distribution = next_distribution ./ sum(next_distribution)
+        utility_matrix .= transpose(transition_probabilities) .* utility_vector
+        utility_matrix ./= sum(utility_matrix, dims=1)
+
+        mul!(next_distribution, utility_matrix, curr_distribution)
+
+        #####
+
         index = findall(v -> v == maximum(next_distribution), next_distribution)[1]
-        push!(max_lot_indexes, index)
-        push!(max_lots, join(split(language_names_pretty[index], "_")[2:end], " "))
-        if max_lot_indexes[end] != max_lot_indexes[end - 1]
+        max_lot_indexes[time_index] = index
+        max_lots[time_index] = join(split(language_names_pretty[index], "_")[2:end], " ")
+        if max_lot_indexes[time_index] != max_lot_indexes[time_index - 1]
             println(t)
         end
-        curr_distribution = next_distribution
-        push!(all_distributions, curr_distribution)
-        println(max_lots[end])
+        curr_distribution .= next_distribution
+        all_distributions[time_index] .= curr_distribution
+        println(max_lots[time_index])
 
-        if max_lots[end] == "three knower" && !three_knower_stage_reached
+        if max_lots[time_index] == "three knower" && !three_knower_stage_reached
             three_knower_stage_reached = true
         end
 
-        if max_lots[end] == "CP unit knower" && !unit_stage_reached
+        if max_lots[time_index] == "CP unit knower" && !unit_stage_reached
             unit_stage_reached = true
         end
+
+        # println("place 3")
+        # @show next_distribution
 
     end
 

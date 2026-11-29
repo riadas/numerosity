@@ -144,20 +144,17 @@ function generate_languages(;all_languages=false, infinity_languages=false)
         alt_pi_language_names_pretty = []
         alt_pi_language_specs = []
 
-        tups = collect(Iterators.product(map(x -> collect(1:4), 1:3)...))
-        tups = filter(t -> !(t in [
-                                    (4, 4, 4),
-                                    (1, 4, 4),
-                                    (1, 2, 4),
-                                    (1, 2, 3),
-                                    ]),
-                            tups)
+        tup_size = 4 # 4 # 3
+
+        tups = collect(Iterators.product(map(x -> collect(1:(tup_size + 1)), 1:tup_size)...))
+        excluded_tups = map(s -> Tuple([collect(1:s-1)..., (zeros(Int, tup_size + 1 - s) .+ (tup_size + 1))...]), 1:(tup_size + 1))
+        tups = filter(t -> !(t in excluded_tups), tups)
 
         for i in 1:length(tups)
             tup = tups[i]
             spec = deepcopy(L0_spec) 
-            undefined_subset_numbers = findall(x -> x == 4, tup)
-            defined_subset_numbers = findall(x -> x != 4, tup)
+            undefined_subset_numbers = findall(x -> x == tup_size + 1, tup)
+            defined_subset_numbers = findall(x -> x != tup_size + 1, tup)
             undefined_definition_list = "[$(join(map(x -> nums_to_number_words[x], defined_subset_numbers), ", "))]"
             undefined_definition = "not(map(x -> Base.invokelatest(x, set), $(undefined_definition_list)))"
 
@@ -165,7 +162,7 @@ function generate_languages(;all_languages=false, infinity_languages=false)
                 spec["$(nums_to_number_words[n])_definition"] = "set.value == $(tup[n])"
             end
 
-            for n in [undefined_subset_numbers..., collect(4:10)...]
+            for n in [undefined_subset_numbers..., collect((tup_size + 1):10)...]
                 spec["$(nums_to_number_words[n])_definition"] = undefined_definition
             end
             base_name = "LXP$(i)"

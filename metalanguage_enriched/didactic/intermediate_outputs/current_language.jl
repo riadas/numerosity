@@ -14,111 +14,85 @@ function one(set::Union{Exact, Blur})::Bool
 end
 
 function two(set::Union{Exact, Blur})::Bool
-    set.value == 2
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function three(set::Union{Exact, Blur})::Bool
-    set.value == 3
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function four(set::Union{Exact, Blur})::Bool
-    set.value == 4
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function five(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function six(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function seven(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function eight(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function nine(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function ten(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 # ANS
 function five(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function six(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function seven(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function eight(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function nine(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function ten(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function list_syntax_next(word::String)::String 
-    if word == "one"
-    return two
-elseif word == "two"
-    return three
-elseif word == "three"
-    return four
-elseif word == "four"
-    return five
-elseif word == "five"
-    return six
-elseif word == "six"
-    return seven
-elseif word == "seven"
-    return eight
-elseif word == "eight"
-    return nine
-elseif word == "nine"
-    return ten
-end
-
+    label(add(meaning(word), Exact(1)))
 end
 
 function represent_unknown(set::NumberRep, label::Union{String, CountRep})::NumberRep
-    if !(set isa Unknown)
-    set
-elseif set.value <= parallel_individuation_limit 
     Exact(set.value)
-elseif label isa String 
-    set
-else # if label isa CountRep 
-    if (label isa VerbalCount && !label.foreign && !label.reordered && label.one_to_one) || (label isa VerbalCountWithCP && label.one_to_one)
-        Blur(set.value)
-    else
-        set
-    end
-end
-
 end
 
 function unit_add(set::NumberRep, prob=false)
     if !prob 
-        nums_to_number_words(set.value + 1)
+        sample([nums_to_number_words[set.value + 1], nums_to_number_words[set.value + 2]])
     else
-        1.0
+        number_word1 = nums_to_number_words[set.value]
+        number_word2 = nums_to_number_words[set.value + 1]
+        for i in 1:5 
+            _ = Base.invokelatest(eval(Meta.parse(number_word1)), Exact(i))
+            _ = Base.invokelatest(eval(Meta.parse(number_word2)), Exact(i))
+        end
+        0.5
     end
 end
 
@@ -153,50 +127,3 @@ end
 
 infinity_understanding = false
 
-
-function how_many(set::NumberRep, prob=false)
-    if set isa Exact 
-        matches = []
-        for word in keys(number_words_to_nums)
-            f = eval(Meta.parse(word))
-            if Base.invokelatest(f, set)
-                push!(matches, word)
-            end
-        end 
-
-        if matches != []
-            actual_word = nums_to_number_words[set.value]
-            if actual_word in matches 
-                prob ? no_guess_prob * 1/length(matches) : sample(matches)
-            else
-                (1 - no_guess_prob) * 1/10
-            end
-        else
-            prob ? 1/max_num : sample(collect(keys(number_words_to_nums)))
-        end
-    else
-        # TODO: refactor below
-        probs = Dict([
-            5 => (1)
-            6 => (1/3)
-            7 => (1/5)
-            8 => (1/6)
-            9 => (1/6)
-            10 => (1/6)
-        ])
-
-        prob ? probs[set.value] : noise(set)
-    end
-end
-
-Base.isless(x::Exact, y::Blur) = x.value < y.value
-Base.isless(x::Blur, y::Exact) = x.value < y.value
-
-Base.isequal(x::Exact, y::Blur) = x.value == y.value
-Base.isequal(x::Blur, y::Exact) = x.value == y.value
-
-Base.isgreater(x::Exact, y::Blur) = x.value > y.value
-Base.isgreater(x::Blur, y::Exact) = x.value > y.value
-
-Base.isless(x::NumberWord, y::NumberWord) = x.value < y.value
-Base.isgreater(x::NumberWord, y::NumberWord) = x.value > y.value
