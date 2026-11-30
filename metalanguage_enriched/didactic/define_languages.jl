@@ -1,5 +1,7 @@
 include("../run_inference.jl")
 
+global tup_size = 5 # 4 # 3
+
 function generate_languages(;all_languages=false, infinity_languages=false)
     language_names = map(x -> "L$(x)", 0:7)
     language_names = [language_names[1:3]..., "L2.5", "L3", "L3.5", language_names[5:end]...]
@@ -144,17 +146,23 @@ function generate_languages(;all_languages=false, infinity_languages=false)
         alt_pi_language_names_pretty = []
         alt_pi_language_specs = []
 
-        tup_size = 4 # 4 # 3
+        if tup_size == 5
+            max_tup_index = 4
+            max_tup_value = 6
+        else
+            max_tup_index = tup_size
+            max_tup_value = tup_size + 1
+        end
 
-        tups = collect(Iterators.product(map(x -> collect(1:(tup_size + 1)), 1:tup_size)...))
-        excluded_tups = map(s -> Tuple([collect(1:s-1)..., (zeros(Int, tup_size + 1 - s) .+ (tup_size + 1))...]), 1:(tup_size + 1))
+        tups = collect(Iterators.product(map(x -> collect(1:max_tup_value), 1:max_tup_index)...))
+        excluded_tups = map(s -> Tuple([collect(1:s-1)..., (zeros(Int, max_tup_index + 1 - s) .+ max_tup_value)...]), 1:(max_tup_index + 1))
         tups = filter(t -> !(t in excluded_tups), tups)
 
         for i in 1:length(tups)
             tup = tups[i]
             spec = deepcopy(L0_spec) 
-            undefined_subset_numbers = findall(x -> x == tup_size + 1, tup)
-            defined_subset_numbers = findall(x -> x != tup_size + 1, tup)
+            undefined_subset_numbers = findall(x -> x == max_tup_value, tup)
+            defined_subset_numbers = findall(x -> x != max_tup_value, tup)
             undefined_definition_list = "[$(join(map(x -> nums_to_number_words[x], defined_subset_numbers), ", "))]"
             undefined_definition = "not(map(x -> Base.invokelatest(x, set), $(undefined_definition_list)))"
 
@@ -162,7 +170,7 @@ function generate_languages(;all_languages=false, infinity_languages=false)
                 spec["$(nums_to_number_words[n])_definition"] = "set.value == $(tup[n])"
             end
 
-            for n in [undefined_subset_numbers..., collect((tup_size + 1):10)...]
+            for n in [undefined_subset_numbers..., collect((max_tup_index + 1):10)...]
                 spec["$(nums_to_number_words[n])_definition"] = undefined_definition
             end
             base_name = "LXP$(i)"

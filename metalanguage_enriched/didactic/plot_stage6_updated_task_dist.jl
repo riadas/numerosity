@@ -139,16 +139,25 @@ function compute_base_accuracies(dataset, full_reset=true; dir_prefix="")
             tup_index = parse(Int, replace(language_name, "LXP" => ""))
             tup = tups[tup_index]
             
-            defined_subset_indices = findall(x -> x != 4, tup)
+            defined_subset_indices = findall(x -> x != tup_size + 1, tup)
             defined_subset_numbers = map(i -> tup[i], defined_subset_indices)
-            undefined_subset_indices = findall(x -> x == 4, tup)
-            undefined_subset_numbers = map(i -> tup[i], undefined_subset_indices)
+
+            ans_vals = [[1, 2], [1, 2,3], [2,3,4], [3,4,5]] # ans1, ans2, ans3, ans4
+            if tup_size == 5 && (5 in defined_subset_numbers)
+                ans_subset_indices = findall(x -> x == 5, tup)
+                filter!(x -> x != 5, defined_subset_numbers)
+                push!(defined_subset_numbers, vcat(map(i -> ans_vals[i], ans_subset_indices)...)...)
+                unique!(defined_subset_numbers)
+            end
 
             for i in 1:10
                 if i in defined_subset_indices
                     if i == tup[i]
                         base_accuracies[language_name]["give_$(i)"] = no_guess_prob
                         base_accuracies[language_name]["how_many_$(i)"] = no_guess_prob
+                    elseif tup_size == 5 && tup[i] == 5 
+                        base_accuracies[language_name]["give_$(i)"] = no_guess_prob * (1/length(ans_vals[i]))
+                        base_accuracies[language_name]["how_many_$(i)"] = no_guess_prob * (1/length(ans_vals[i]))
                     else
                         base_accuracies[language_name]["give_$(i)"] = 1 - no_guess_prob
                         base_accuracies[language_name]["how_many_$(i)"] = 1 - no_guess_prob
