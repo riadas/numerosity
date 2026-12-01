@@ -106,6 +106,14 @@ function compile(lang_str::String; pretty=true, dir_prefix="")
     final_code = join([non_macro_segment, macro_generated_string], "\n")
     # final_code = macro_generated_string
 
+    final_lines = split(final_code, "\n")
+    @show final_lines
+    module_end_index = findall(x -> occursin("# RELATIONAL DSL", x), final_lines)[1] - 2
+    final_lines = [final_lines[1:(module_end_index - 1)]..., final_lines[(module_end_index + 1):end]...]
+    final_code = join(final_lines, "\n")
+
+    final_code = "$(final_code)\n\nend"
+
     open("metalanguage_enriched/didactic/type_intermediate.jl", "w+") do f
         write(f, join(macro_generated_strings, "\n"))
     end
@@ -153,7 +161,7 @@ function match_expand(macro_str::String, str::String)
         field1 = string(fieldnames(types[1])[end])
         field2 = string(fieldnames(types[2])[end])
         # determine correct expansion using relate rules
-        NS_defn_line_indices = findall(x -> occursin("_ = NS(", x), all_lines)
+        NS_defn_line_indices = findall(x -> occursin("_ = NS(", x) && !occursin("""s = \"\$(word)_ = NS(\\\"\$(word)\\\")\"""", x), all_lines)
         if NS_defn_line_indices != []
             start_index = NS_defn_line_indices[1]
             end_index = NS_defn_line_indices[end]
@@ -171,6 +179,7 @@ function match_expand(macro_str::String, str::String)
                     var_name1 = filter(x -> x != "", split(all_lines[index - 1], " "))[2]
                     num_word = filter(x -> x != "", split(all_lines[index - 1], " "))[end][2:end-1]
                     val = eval(Meta.parse("Mod.$(num_word)_.$(field1)"))
+                    println("place 1")
                     @show val
                     if occursin(":(x", line) || occursin(":(ANS", line)
                         val = val.meaning
@@ -278,12 +287,12 @@ function generate_type_system(spec, dir_prefix="")
 
     base_type_definition = """struct NS
     label::String 
-    meaning::QuantityRepr
+    meaning::Union{QuantityRepr, Nothing}
 end"""
 
     final_type_definition = """struct NS <: QuantityRepr
     label::String 
-    meaning::Thunk{NS}
+    meaning::Union{Thunk{NS}, Thunk}
 end"""
 
     base_number_definitions = """for word in number_list 
@@ -310,6 +319,8 @@ end"""
             start = i == 1 ? "if" : "elseif"
             cond = "$(start) word == \"$(num_word)\""
             defn = spec[defn_name]
+            println("place 2")
+            @show defn
             if occursin("set.value ==", defn)
                 n = parse(Int, defn[end])
                 val = "$(join(map(x -> "x", 1:n)))_"
@@ -321,6 +332,8 @@ end"""
                     val = "ANS2_"
                 elseif occursin("[2, 3, 4]", defn)
                     val = "ANS3_"
+                elseif occursin("[3, 4, 5]", defn)
+                    val = "ANS4_"
                 end
             end
             if spec["approx"] || spec["full_knower_compression"] != default_spec["full_knower_compression"]
@@ -331,7 +344,7 @@ end"""
             clause = "$(cond)\n    $(assignment)"
             push!(clauses, clause)
         end
-        push!(clauses, "else\n        break\n    end")
+        push!(clauses, """else\n        s = \"\$(word)_ = NS(\\"\$(word)\\")\"\n    end""")
     end
 
     relate_line = ""
@@ -365,7 +378,16 @@ end"""
         unit_add_defn = "unit_add(x::NS) = add_obj(x)"
     end
 
-    new_components = join([type_definition, replace(relate_line, "\n" => ""), number_symbol_defns, compare_defn, unit_add_defn], "\n\n")
+    quantifier_defns = ""
+    if ("singular" in keys(spec["quantifier_structure"])) && spec["quantifier_structure"]["singular"]
+        quantifier_defns = "singular = x_"
+    end
+
+    if ("dual" in keys(spec["quantifier_structure"])) && spec["quantifier_structure"]["dual"]
+        quantifier_defns = "$(quantifier_defns)\ndual = xx_"
+    end
+
+    new_components = join([type_definition, replace(relate_line, "\n" => ""), quantifier_defns, number_symbol_defns, compare_defn, unit_add_defn], "\n\n")
     new_components = replace(new_components, "\n\n\n" => "\n\n")
     println("NEW COMPONENTS")
     println(new_components)
@@ -376,6 +398,7 @@ end"""
     type_system_str = replace(type_system_str, "[number_symbol_defns]" => number_symbol_defns)
     type_system_str = replace(type_system_str, "[compare_defn]" => compare_defn)
     type_system_str = replace(type_system_str, "[unit_add_defn]" => unit_add_defn)
+    type_system_str = replace(type_system_str, "[quantifier_defns]" => quantifier_defns)
 
     if compare_defn == "" && unit_add_defn == ""
         type_system_str = replace(type_system_str, "## type interface: add and compare" => "")
@@ -395,7 +418,7 @@ end
 
 type_system_template = """# ----- TYPE SYSTEM ----- 
 module Mod 
-import Main: PI_val, pi1, pi2, pi3, pi4, ANS_val, ans1, ans2, ans3, ans4, ans5, ans6, ans7, ans8, ans9, ans10, Exact, number_list, Thunk, prev_word
+import Main: PI_val, pi1, pi2, pi3, pi4, ANS_val, ans1, ans2, ans3, ans4, ans5, ans6, ans7, ans8, ans9, ans10, Exact, number_list, Thunk, prev_word, next_word, add_obj, remove_obj, not
 using Random 
 
 # abstract quantity representation type
@@ -437,8 +460,13 @@ for i in 1:length(instances(ANS_val))
     eval(Meta.parse(s))
 end
 
+## quantifier meanings
+[quantifier_defns]
+
 ## NS values: one, two, ... , ten
 [number_symbol_defns]
+
+NS(l::String) = eval(Meta.parse("\$(l)_"))
 
 ## type interface: add and compare
 [compare_defn]
@@ -463,28 +491,34 @@ end
 
 """
 
-function generate_type_systems(; define_langs=true, dir_prefix="")
+function generate_type_systems(; define_langs=true, dir_prefix="", old_dict=nothing)
     if define_langs 
         include("define_languages.jl")
     end
 
     language_name_to_type_system = Dict()
+    if !isnothing(old_dict) 
+        language_name_to_type_system = old_dict
+    end
     for language_name in language_names
-        println("----- $(language_name) -----")
-        spec = language_name_to_spec[language_name]
-        new_components, compressed_type_system_str, compiled_type_system_str = generate_type_system(spec, dir_prefix)
+        if !(language_name in keys(language_name_to_type_system))
+            println("----- $(language_name) -----")
+            spec = language_name_to_spec[language_name]
+            new_components, compressed_type_system_str, compiled_type_system_str = generate_type_system(spec, dir_prefix)
 
-        println("COMPILED REPRESENTATION")
-        println(compiled_type_system_str)
+            println("COMPILED REPRESENTATION")
+            println(compiled_type_system_str)
 
-        println("\n")
-        println("NEW COMPONENTS")
-        println(new_components)
+            println("\n")
+            println("NEW COMPONENTS")
+            println(new_components)
 
-        language_name_to_type_system[language_name] = (new_components, compressed_type_system_str, compiled_type_system_str)
+            language_name_to_type_system[language_name] = (new_components, compressed_type_system_str, compiled_type_system_str)
+        end
     end
 
     language_name_to_type_system
 end
 
-language_name_to_type_system = generate_type_systems(define_langs=false)
+# language_name_to_type_system = generate_type_systems(define_langs=false)
+# costs = compute_memory_costs_compressed(language_name_to_type_system)

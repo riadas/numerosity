@@ -29,7 +29,8 @@ end
 
 # GENERATE TYPE SYSTEM CODE 
 include("compiler.jl")
-# language_name_to_type_system = generate_type_systems(define_langs=true, dir_prefix="metalanguage_enriched/didactic") 
+# global language_name_to_type_system = generate_type_systems(define_langs=false)
+# compiled_memory_costs = compute_memory_costs_compressed(language_name_to_type_system)
 
 function visualize_type_system(language_identifier; option="all")
     language_name = get_language_name(language_identifier)
@@ -74,11 +75,11 @@ function generate_task_distribution()
         "how_many_9_blur" => 1.0, #  = HowMany(Blur(9))
         "how_many_10_blur" => 1.0, #  = HowMany(Blur(10))
 
-        "more_1" => 0.5, 
-        "more_2" => 0.5,
+        "more_1" => 2.0, 
+        "more_2" => 2.0,
 
-        "unit_add_1" => 4.0, 
-        "unit_add_2" => 4.0,
+        "unit_add_1" => 2.0, 
+        "unit_add_2" => 2.0,
 
         "generative_syntax_task" => 0.0,
         "infinity_understanding_task" => 0.0,
@@ -142,7 +143,7 @@ function compute_base_accuracies(dataset, full_reset=true; dir_prefix="")
             defined_subset_indices = findall(x -> x != tup_size + 1, tup)
             defined_subset_numbers = map(i -> tup[i], defined_subset_indices)
 
-            ans_vals = [[1, 2], [1, 2,3], [2,3,4], [3,4,5]] # ans1, ans2, ans3, ans4
+            ans_vals = [[1, 2], [2,3], [2,3,4], [3,4,5]] # ans1, ans2, ans3, ans4
             if tup_size == 5 && (5 in defined_subset_numbers)
                 ans_subset_indices = findall(x -> x == 5, tup)
                 filter!(x -> x != 5, defined_subset_numbers)
@@ -546,20 +547,26 @@ function compute_memory_cost(spec, param_effects_memory_mod=0.0)
     cost
 end
 
-function compute_all_memory_costs(param_effects_memory_mod=0.0) 
-    costs = []
-    for language_name in language_names
-        println(language_name)
-        spec = language_name_to_spec[language_name]
-        cost = compute_memory_cost(spec, param_effects_memory_mod)
-        push!(costs, cost)
+function compute_all_memory_costs(param_effects_memory_mod=0.0; compiled=nothing) 
+    if isnothing(compiled) 
+        costs = []
+        for language_name in language_names
+            println(language_name)
+            spec = language_name_to_spec[language_name]
+            cost = compute_memory_cost(spec, param_effects_memory_mod)
+            push!(costs, cost)
+        end
+        costs
+    else
+        global language_name_to_type_system = generate_type_systems(define_langs=false, old_dict=compiled)
+        costs = compute_memory_costs_compressed(language_name_to_type_system)
+        costs
     end
-    costs
 end
 
 # PLOT UTILITY COMPONENTS
 accuracies = compute_accuracies_efficient(english_dataset, true)
-memory_costs = compute_all_memory_costs()
+memory_costs = compute_all_memory_costs(compiled=language_name_to_type_system)
 computational_costs = compute_all_computation_costs()
 
 # edit color palette
@@ -857,7 +864,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     # accuracies[1] = 0.0
     
     # COSTS 
-    memory_costs = compute_all_memory_costs(param_effects_memory_mod)
+    memory_costs = compute_all_memory_costs(param_effects_memory_mod, compiled=language_name_to_type_system)
     memory_costs = memory_costs .* 2
     computational_costs = compute_all_computation_costs() .+ 0.48
     computational_costs = computational_costs[(length(new_language_names) + 1):end]

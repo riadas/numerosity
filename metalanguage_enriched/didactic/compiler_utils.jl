@@ -52,7 +52,7 @@ end
 
 function compute_memory_costs_compressed(language_name_to_type_system; infinite_scale=1.0, normalized=true, param_effects_memory_mod=0.0)
     sizes = []
-    for language_name in language_names[2:end]
+    for language_name in language_names
         s = compute_size(language_name_to_type_system[language_name][2], infinite_scale=infinite_scale)
         push!(sizes, s)
         # TODO: add param_effects modifications (incl. proper infinite scale handling)

@@ -1,5 +1,4 @@
 # type casts
-NS(l::String) = eval(Meta.parse("$(l)_"))
 if supertype(NS) == QuantityRepr
     NS(l, v::Union{Expr, Symbol}) = NS(l, Thunk{NS}(v))
 end
@@ -23,7 +22,7 @@ function indexof(e, l=number_list)
 end
 
 # default constructors
-NS(l) = NS(l, Nothing)
+NS(l) = NS(l, nothing)
 NS(l, v::Union{Expr, Symbol}) = NS(l, Thunk{NS}(v))
 PI(x::NS) = physical_meaning(x) <= pi4 ? PI_val(physical_meaning(x)) : error("out of range")
 

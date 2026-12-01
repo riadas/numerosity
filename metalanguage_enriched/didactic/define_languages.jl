@@ -161,16 +161,22 @@ function generate_languages(;all_languages=false, infinity_languages=false)
         for i in 1:length(tups)
             tup = tups[i]
             spec = deepcopy(L0_spec) 
-            undefined_subset_numbers = findall(x -> x == max_tup_value, tup)
-            defined_subset_numbers = findall(x -> x != max_tup_value, tup)
-            undefined_definition_list = "[$(join(map(x -> nums_to_number_words[x], defined_subset_numbers), ", "))]"
+            undefined_subset_indices = findall(x -> x == max_tup_value, tup)
+            defined_subset_indices = findall(x -> x != max_tup_value, tup)
+            undefined_definition_list = "[$(join(map(x -> nums_to_number_words[x], defined_subset_indices), ", "))]"
             undefined_definition = "not(map(x -> Base.invokelatest(x, set), $(undefined_definition_list)))"
 
-            for n in defined_subset_numbers 
-                spec["$(nums_to_number_words[n])_definition"] = "set.value == $(tup[n])"
+            ans_vals = [[1, 2], [2, 3], [2, 3, 4], [3, 4, 5]] # ans1, ans2, ans3, ans4
+
+            for n in defined_subset_indices
+                if tup_size == 5 && tup[n] == 5 
+                    spec["$(nums_to_number_words[n])_definition"] = "set.value in $(ans_vals[n])"
+                else
+                    spec["$(nums_to_number_words[n])_definition"] = "set.value == $(tup[n])"
+                end
             end
 
-            for n in [undefined_subset_numbers..., collect((max_tup_index + 1):10)...]
+            for n in [undefined_subset_indices..., collect((max_tup_index + 1):10)...]
                 spec["$(nums_to_number_words[n])_definition"] = undefined_definition
             end
             base_name = "LXP$(i)"

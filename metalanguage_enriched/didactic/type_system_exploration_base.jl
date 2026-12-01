@@ -12,6 +12,8 @@ struct Thunk{Q} <: ThunkType{Q}
     meaning::Union{Symbol, Expr}
 end
 
+struct NS end
+
 # aliases
 ParallelIndividuation(v) = PI(v)
 ApproximateNumberSystem(v) = ANS(v)
