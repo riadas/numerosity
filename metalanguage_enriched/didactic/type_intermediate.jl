@@ -1,61 +1,39 @@
-# ----- TYPE SYSTEM ----- 
-include("type_system_exploration_base.jl")
-using Random 
-
-# abstract quantity representation type
-abstract type QuantityRepr end 
-
-# core (primitive) type system 1: parallel individuation
-struct PI <: QuantityRepr
-    meaning::PI_val
-end
-
-
-add_obj(x::PI) = PI(PI_val(Int(x) + 1)) # breaks >4
-compare(x1::PI, x2::PI, op::Symbol) = eval(op)(Int(x1), Int(x2))
-
-# core (primitive) type system 2: approximate number system
-struct ANS <: QuantityRepr
-    meaning::ANS_val
-end
-
-
-add_objs(x::ANS) = ANS(ANS_val(Int(x) + sample(collect(1:2))))
-compare(x1::ANS, x2::ANS, op::Symbol) = Int(x1) / Int(x2) > thresh || Int(x2) / Int(x1) > thresh ? eval(op)(Int(x1), Int(x2)) : sample([true, false])
-
-# number symbols (wrapper around primitive quantity representations)
-struct NS
-    label::String 
-    meaning::QuantityRepr
-end
-
-include("type_system_casting_functions.jl")
-
-# primitive values
-## PI values: x, xx, xxx, xxxx
-x_ = PI(pi1)
-xx_ = PI(pi2)
-xxx_ = PI(pi3)
-xxxx_ = PI(pi4)
-
-## ANS values: ANS1, ANS2, ..., ANS10
-for i in 1:length(instances(ANS_val))
-    s = "ANS$(i)_ = ANS(ans$(i))" # e.g. ANS1_ = ANS(a1)
-    eval(Meta.parse(s))
-end
-
-## NS values: one, two, ... , ten
-for word in number_list 
-    if word == "one"
-        s = "$(word)_ = NS(\"one\", x_)"
-    else
-        break
+function one(set::Exact)
+	set.value == x_
     end
-    eval(Meta.parse(s))
-end
 
+function two(set::Exact)
+	set.value == xx_
+    end
 
+function three(set::Exact)
+	set.value == xxx_
+    end
 
+function four(set::Exact)
+	set.value == xxxx_
+    end
 
+function five(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end
 
-# RELATIONAL DSL: MACROS
+function six(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end
+
+function seven(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end
+
+function eight(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end
+
+function nine(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end
+
+function ten(set::Exact)
+	not(map(x -> x(set), [one, two, three, four]))
+    end

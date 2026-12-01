@@ -21,3 +21,12 @@ function indexof(e, l=number_list)
     x = findall(a -> a == e, l)
     x == [] ? -1 : x[1]
 end
+
+# default constructors
+NS(l) = NS(l, Nothing)
+NS(l, v::Union{Expr, Symbol}) = NS(l, Thunk{NS}(v))
+PI(x::NS) = physical_meaning(x) <= pi4 ? PI_val(physical_meaning(x)) : error("out of range")
+
+meaning(x) = x.meaning
+physical_meaning(x) = physical_eval(meaning(x))
+label(x::NS) = x.label

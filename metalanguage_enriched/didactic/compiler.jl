@@ -28,7 +28,7 @@ function compile(lang_str::String; pretty=true, dir_prefix="")
         write(f, non_macro_segment)
     end
 
-    # include("type_intermediate.jl")
+    include("type_intermediate.jl")
 
     # then evaluate nested @'s inside @macro definitions
     
@@ -141,7 +141,7 @@ function match_expand(macro_str::String, str::String)
         if elt in keys(func_env)
             elt_type = func_env[elt]
         else
-            elt_type = eval(:NS)
+            elt_type = eval(Meta.parse("Mod.NS"))
         end
         push!(types, elt_type)
     end
@@ -149,7 +149,7 @@ function match_expand(macro_str::String, str::String)
     @show types
 
     new_match_line = ""
-    if types[1] == eval(:NS) 
+    if types[1] == eval(Meta.parse("Mod.NS"))
         field1 = string(fieldnames(types[1])[end])
         field2 = string(fieldnames(types[2])[end])
         # determine correct expansion using relate rules
@@ -170,7 +170,8 @@ function match_expand(macro_str::String, str::String)
                 if !(occursin("add", line)) && (occursin("x_", line) || occursin("ANS", line))
                     var_name1 = filter(x -> x != "", split(all_lines[index - 1], " "))[2]
                     num_word = filter(x -> x != "", split(all_lines[index - 1], " "))[end][2:end-1]
-                    val = eval(Meta.parse("$(num_word)_.$(field1)"))
+                    val = eval(Meta.parse("Mod.$(num_word)_.$(field1)"))
+                    @show val
                     if occursin(":(x", line) || occursin(":(ANS", line)
                         val = val.meaning
                     elseif occursin("x_", line)
@@ -190,7 +191,7 @@ function match_expand(macro_str::String, str::String)
 
                         new_func_name = split(split(line, "$(func_name)(")[end], ", ")[1]
                         extra_args = split(split(split(line, "$(func_name)(")[end], ", ")[end], ")")
-                        extra_args = map(y -> eval(Meta.parse(y)), filter(x -> x != "" && x != "\"", extra_args))
+                        extra_args = map(y -> eval(Meta.parse("Mod.$(y)")), filter(x -> x != "" && x != "\"", extra_args))
                         extra_args = map(x -> replace(split(repr(x), ":")[end], ")" => ""), extra_args)
 
                         if occursin("ans", extra_args[1])
@@ -385,15 +386,16 @@ end"""
     println("COMPRESSED REPRESENTATION")
     println(compressed_repr)
 
-    # compiled_repr = compile(compressed_repr, pretty=true, dir_prefix=dir_prefix)
+    compiled_repr = compile(compressed_repr, pretty=true, dir_prefix=dir_prefix)
 
     # (new_components, compressed_repr, compiled_repr)
-    (new_components, compressed_repr, "")
+    (new_components, compressed_repr, compiled_repr)
 
 end
 
 type_system_template = """# ----- TYPE SYSTEM ----- 
-include("type_system_exploration_base.jl")
+module Mod 
+import Main: PI_val, pi1, pi2, pi3, pi4, ANS_val, ans1, ans2, ans3, ans4, ans5, ans6, ans7, ans8, ans9, ans10, Exact, number_list, Thunk, prev_word
 using Random 
 
 # abstract quantity representation type
@@ -442,6 +444,8 @@ end
 [compare_defn]
 [unit_add_defn]
 
+end
+
 # RELATIONAL DSL: MACROS[relate_line]
 
 @macro physical_expand()
@@ -455,7 +459,9 @@ end
     join(elts, "\\n\\n")
 end
 
-@physical"""
+@physical
+
+"""
 
 function generate_type_systems(; define_langs=true, dir_prefix="")
     if define_langs 
@@ -481,4 +487,4 @@ function generate_type_systems(; define_langs=true, dir_prefix="")
     language_name_to_type_system
 end
 
-# language_name_to_type_system = generate_type_systems(define_langs=true)
+language_name_to_type_system = generate_type_systems(define_langs=false)
