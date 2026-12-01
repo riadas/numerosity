@@ -54,6 +54,8 @@ function visualize_task_evaluation_code(language_identifier)
     println(generate_language(spec))
 end
 
+include("discovery_utils.jl")
+
 # DEFINE TASK DISTRIBUTION
 function generate_task_distribution()
     english_dataset = Dict([
@@ -573,7 +575,7 @@ computational_costs = compute_all_computation_costs()
 old_colors = collect(palette(:tab10))
 modified_colors = [old_colors[1:3]..., old_colors[9], old_colors[4], old_colors[10], old_colors[5:8]...]
 
-modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
+modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end]]
 if infinity_languages_bool 
     modified_colors_ = [modified_colors_..., reverse(collect(palette(:acton10))[1:9])...]
 end
@@ -591,7 +593,7 @@ function compute_utility(language_index, t, accuracies, memory_costs, computatio
 end
 
 # COMPUTE DISCOVERY COSTS
-function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_distance_mod = 0.0)
+function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_name, alternate_generalizations_dict; param_effects_distance_mod = 0.0)
     related_factor_used = false
     dist = 0
     for k in keys(spec1)
@@ -645,6 +647,18 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
                 dist = 30.5 - 30.4 * relate_factor
                 related_factor_used = true
             end
+        else 
+
+            # alternate generalizations 
+            if spec2_name in values(alternate_generalizations_dict)
+                if spec1_name in keys(alternate_generalizations_dict) && spec2_name in alternate_generalizations_dict[spec1_name]
+                    dist = 30.5 - 30.4 * relate_factor
+                    related_factor_used = true
+                else 
+                    dist = dist * 10
+                end
+            end
+
         end
 
         if spec1["full_knower_compression"] != "full_knower_compression" && spec2["ANS_reconciled"]
@@ -692,7 +706,7 @@ function distance_between_specs(spec1, spec2, relate_factor=0.0; param_effects_d
     (dist, s, related_factor_used)
 end
 
-function compute_transition_probabilities(relate_factor, t, title=""; param_effects_distance_mod = 0.0)
+function compute_transition_probabilities(relate_factor, t, alternate_generalizations_dict, title=""; param_effects_distance_mod = 0.0)
     # transition_prob_identity = transition_prob_identity_base - transition_prob_identity_rate * t
     N = length(language_names)
     heatmap_values = Matrix{Float64}(undef, N, N)
@@ -702,9 +716,11 @@ function compute_transition_probabilities(relate_factor, t, title=""; param_effe
 
     @inbounds for i in 1:N 
         l1_spec = specs[i]
+        l1_name = language_names[i]
         for j in 1:N
             l2_spec = specs[j]
-            dist, s, relate_factor_used = distance_between_specs(l1_spec, l2_spec, relate_factor, param_effects_distance_mod = param_effects_distance_mod)
+            l2_name = language_names[j]
+            dist, s, relate_factor_used = distance_between_specs(l1_spec, l2_spec, relate_factor, l1_name, l2_name, alternate_generalizations_dict, param_effects_distance_mod = param_effects_distance_mod)
             if relate_factor_used
                 transition_dist = 0.0 # placeholder; changed in simulation (time dependence)
                 push!(relate_indices, CartesianIndex(i, j))
@@ -756,7 +772,7 @@ memory_costs = []
 computation_costs = []
 relate_task_proportion = 0.0
 global relate_factors = [0.0]
-all_distributions = []
+global all_distributions = []
 counting_task_proportion = -1.0
 global global_same_probabilities = []
 
@@ -869,7 +885,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     computational_costs = compute_all_computation_costs() .+ 0.48
     computational_costs = computational_costs[(length(new_language_names) + 1):end]
 
-    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_10))...]
+    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end]]
     if infinity_languages_bool 
         modified_colors = [modified_colors..., reverse(collect(palette(:acton10))[1:9])...]
     end
@@ -921,7 +937,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     specs = [language_name_to_spec[language_names[i]] for i in 1:lang_names_N]
 
     # base transition probabilities, i.e. non-time-varying distances; other have placeholder values that will be updated in simulation (loop)
-    transition_distances, relate_indices = compute_transition_probabilities(relate_factors[1], 0, "", param_effects_distance_mod = param_effects_distance_mod)
+    alternate_generalizations_dict = compute_analogy_discovery_transitions(tup_size)
+    transition_distances, relate_indices = compute_transition_probabilities(relate_factors[1], 0, alternate_generalizations_dict, "", param_effects_distance_mod = param_effects_distance_mod)
     transition_probabilities = Matrix{Float64}(undef, lang_names_N, lang_names_N)
 
     time_index = 1
@@ -1010,7 +1027,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
         ## relate values 
         @inbounds for idx in relate_indices 
-            transition_probabilities[idx] = -distance_between_specs(specs[idx[1]], specs[idx[2]], relate_factor, param_effects_distance_mod = param_effects_distance_mod)[1]
+            transition_probabilities[idx] = -distance_between_specs(specs[idx[1]], specs[idx[2]], relate_factor, language_names[idx[1]], language_names[idx[2]], alternate_generalizations_dict, param_effects_distance_mod = param_effects_distance_mod)[1]
         end
 
         AppleAccelerate.vsmul!(vec(transition_probabilities), vec(transition_probabilities), log_transition_prob_base)
@@ -1078,6 +1095,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     global accuracies = accuracies 
     global memory_costs = memory_costs 
     global computational_costs = computational_costs
+    global all_distributions = all_distributions
+    global relate_factors = relate_factors
 
     dist_plot = nothing
     dist_xs = collect(0:time_step_unit:num_time_steps*time_step_unit)

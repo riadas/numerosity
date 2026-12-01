@@ -1,39 +1,47 @@
+function add_objs(x::NS)
+    NS(next_word(String(x)))
+end
+    
+function remove_objs(x::NS)
+    NS(prev_word(String(x)))
+end
+
 function one(set::Exact)
-	true
+	set.value == x_
     end
 
 function two(set::Exact)
-	true
+	set.value == xx_
     end
 
 function three(set::Exact)
-	true
+	set.value == xxx_
     end
 
 function four(set::Exact)
-	true
+	set.value == xxxx_
     end
 
 function five(set::Exact)
-	true
+	four(remove_objs(set, ANS1_))
     end
 
 function six(set::Exact)
-	true
+	five(remove_objs(set, ANS1_))
     end
 
 function seven(set::Exact)
-	true
+	six(remove_objs(set, ANS1_))
     end
 
 function eight(set::Exact)
-	true
+	seven(remove_objs(set, ANS1_))
     end
 
 function nine(set::Exact)
-	true
+	eight(remove_objs(set, ANS1_))
     end
 
 function ten(set::Exact)
-	true
+	nine(remove_objs(set, ANS1_))
     end
