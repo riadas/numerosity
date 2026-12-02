@@ -7,9 +7,9 @@ orig_lang_name_to_tup_id = [
     "L2" => [1,2],
     "L3" => [1,2,3],
     "L4" => [1,2,3,4],
-    "LX1" => [5],
-    "LX2" => [5,5],
-    "LX3" => [5,5,5],
+    "LX1" => ["A"],
+    "LX2" => ["A", "A"],
+    "LX3" => ["A", "A", "A"],
     "L0E1" => [],
     "L0E2" => [],
     "L1E1" => [1],
@@ -19,7 +19,7 @@ orig_lang_name_to_tup_id = [
     "L3E1" => [1,2,3],
     "L3E2" => [1,2,3],
     "L4E1" => [1,2,3,4],
-    "L4E2" => [1,2,3,4]
+    "L4E2" => [1,2,3,4],
 ]
 
 function compute_tup_ids_for_init_languages(tup_size)
@@ -30,15 +30,17 @@ function compute_tup_ids_for_init_languages(tup_size)
     else
         unknown_val = tup_size + 1
         max_len = tup_size
-        for k in ["LX1", "LX2", "LX3"]
-            delete!(orig_lang_name_to_tup_id_dict, k)
-        end
     end
 
     final_dict = Dict()
     for (k, v) in orig_lang_name_to_tup_id_dict
         curr_len = length(v)
-        final_dict[Tuple([v..., [unknown_val for i in 1:(max_len - curr_len)]...])] = k
+        new_k = Tuple([map(x -> tup_size == 5 && x == "A" ? 5 : x, v)..., [unknown_val for i in 1:(max_len - curr_len)]...])
+        if new_k in keys(final_dict)
+            push!(final_dict[new_k], k) 
+        else
+            final_dict[new_k] = [k]
+        end
     end
 
     final_dict
@@ -73,19 +75,29 @@ relational_LoT_ids = Dict([
 
 function compute_analogy_discovery_transitions(tup_size)
     tup_id_to_original_lang_dict = compute_tup_ids_for_init_languages(tup_size)
-    
     discovery_paths_concrete = []
+
+    if tup_size < 5 
+        discovery_paths_ = filter(p -> !("A" in p[1]) || (p[1] in [["A", "U", "U", "U"], ["A", "A", "U", "U"], ["A", "A", "A", "U"]]), discovery_paths)
+
+        if tup_size == 3 
+            discovery_paths_ = filter(p -> p[1][end] != 4, discovery_paths_)
+            discovery_paths_ = map(p -> p[1][1:end-1] => p[2],  discovery_paths_)
+        end
+    else
+        discovery_paths_ = discovery_paths
+    end
+
     if tup_size == 5 
         unknown_val = 6
         approx_val = 5
-        for p in discovery_paths 
+        for p in discovery_paths_
             push!(discovery_paths_concrete, Tuple(map(x -> x == "U" ? unknown_val : ((x == "A") ? approx_val : x), p[1])) => map(x -> relational_LoT_ids[x], p[2]))
         end
     else
         unknown_val = tup_size + 1
 
-        discovery_paths_intermediate = filter(p -> !("A" in p[1]), discovery_paths)
-        for p in discovery_paths_intermediate
+        for p in discovery_paths_
             push!(discovery_paths_concrete, Tuple(map(x -> x == "U" ? unknown_val : x, p[1])) => map(x -> relational_LoT_ids[x], p[2]))
         end
     end
@@ -94,11 +106,32 @@ function compute_analogy_discovery_transitions(tup_size)
     for p in discovery_paths_concrete 
         tup = p[1]
         if tup in keys(tup_id_to_original_lang_dict)
-            init_lang_name_to_final_lang_names[tup_id_to_original_lang_dict[tup]] = p[2]
+            l = tup_id_to_original_lang_dict[tup]
+            for x in l 
+                if !(x in keys(init_lang_name_to_final_lang_names))
+                    init_lang_name_to_final_lang_names[x] = p[2]
+                else
+                    push!(init_lang_name_to_final_lang_names[x], p[2]...)
+                end
+                unique!(init_lang_name_to_final_lang_names[x])
+            end
         else
+            @show tup
             i = findall(x -> x == tup, tups)[1]
-            init_lang_name_to_final_lang_names["LXP$(i)"] = p[2]
+            l = "LXP$(i)"
+            if !(l in keys(init_lang_name_to_final_lang_names))
+                init_lang_name_to_final_lang_names["LXP$(i)"] = p[2]
+            else
+                push!(init_lang_name_to_final_lang_names[l], p[2]...)
+            end
+            unique!(init_lang_name_to_final_lang_names[l])
         end
+    end
+
+    if tup_size == 3 
+        init_lang_name_to_final_lang_names["L4"] = ["L4.5"]
+        init_lang_name_to_final_lang_names["L4E1"] = ["L4.5"]
+        init_lang_name_to_final_lang_names["L4E2"] = ["L4.5"]
     end
 
     init_lang_name_to_final_lang_names

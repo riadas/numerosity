@@ -212,4 +212,4 @@ function generate_languages(;all_languages=false, infinity_languages=false)
     (language_names, language_names_pretty, language_name_to_spec, tups)    
 end
 
-# language_names, language_names_pretty, language_name_to_spec = generate_languages(all_languages=false)
+# language_names, language_names_pretty, language_name_to_spec, tups = generate_languages(all_languages=true)
