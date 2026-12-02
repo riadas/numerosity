@@ -560,8 +560,9 @@ function compute_all_memory_costs(param_effects_memory_mod=0.0; compiled=nothing
         end
         costs
     else
+        alternate_generalizations_dict = compute_analogy_discovery_transitions(tup_size)
         global language_name_to_type_system = generate_type_systems(define_langs=false, old_dict=compiled)
-        costs = compute_memory_costs_compressed(language_name_to_type_system)
+        costs = compute_memory_costs_compressed(language_name_to_type_system, alternate_generalizations_dict, param_effects_memory_mod=param_effects_memory_mod)
         costs
     end
 end

@@ -387,6 +387,8 @@ end"""
         quantifier_defns = "$(quantifier_defns)\ndual = xx_"
     end
 
+    infinity_defn = spec["infinity_understanding"] ? "infinity = true" : ""
+
     new_components = join([type_definition, replace(relate_line, "\n" => ""), quantifier_defns, number_symbol_defns, compare_defn, unit_add_defn], "\n\n")
     new_components = replace(new_components, "\n\n\n" => "\n\n")
     println("NEW COMPONENTS")
@@ -399,6 +401,7 @@ end"""
     type_system_str = replace(type_system_str, "[compare_defn]" => compare_defn)
     type_system_str = replace(type_system_str, "[unit_add_defn]" => unit_add_defn)
     type_system_str = replace(type_system_str, "[quantifier_defns]" => quantifier_defns)
+    type_system_str = replace(type_system_str, "[infinity_defn]" => infinity_defn)
 
     if compare_defn == "" && unit_add_defn == ""
         type_system_str = replace(type_system_str, "## type interface: add and compare" => "")
@@ -471,6 +474,8 @@ NS(l::String) = eval(Meta.parse("\$(l)_"))
 ## type interface: add and compare
 [compare_defn]
 [unit_add_defn]
+
+[infinity_defn]
 
 end
 
