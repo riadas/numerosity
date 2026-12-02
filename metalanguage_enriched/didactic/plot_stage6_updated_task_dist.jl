@@ -206,8 +206,9 @@ function compute_base_accuracies(dataset, full_reset=true; dir_prefix="")
         end        
 
         if occursin(".5", language_name)
-            if !occursin("LX", language_name)
-                start_num = occursin("2.5", language_name) ? 3 : 4
+            if !occursin("0.5", language_name)
+                # start_num = occursin("2.5", language_name) ? 3 : 4
+                start_num = parse(Int, language_name[end - 2]) + 1
                 for n in start_num:10
                     base_accuracies[language_name]["give_$(n)"] = (1/2)^(n - start_num + 1)
                     base_accuracies[language_name]["how_many_$(n)"] = (1/2)^(n - start_num + 1)
