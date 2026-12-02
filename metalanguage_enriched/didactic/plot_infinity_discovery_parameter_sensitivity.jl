@@ -18,10 +18,12 @@ results = []
 non_plot_results = []
 
 # distance_modifiers = [1, 1/2, 1/3, 1/4, 1/5, 1/6, 1/7, 1/8, 1/9, 1/10] # collect(0:1:8)
-distance_modifiers = [1.0, 0.5, 0.25, 0.125, 0.0]
 # distance_modifiers = [1.0, 0.1, 0.05, 0.025, 0.0125, 0.00625, 0.0]
 # distance_modifiers = [1.0]
-modifiers = collect(-1.0:0.1:0.0) # collect(-1.0:0.02:0.0)
+
+distance_modifiers = [1.0] #[1.0, 0.5, 0.25, 0.125, 0.0]
+
+modifiers = collect(-1.0:0.1:1.0) # collect(-1.0:0.02:0.0)
 
 for distance_modifier_index in 1:length(distance_modifiers)
     @show distance_modifier_index 

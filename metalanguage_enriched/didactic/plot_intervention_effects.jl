@@ -21,7 +21,7 @@ max_lot_plot,
 max_lots,
 baseline_CP_arrival_time,
 one_arrival_time,
-two_arrival_time) = run_test(test_name, false, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true)
+two_arrival_time) = run_test(test_name, false, param_effects_memory_mod = Dict(["CP" => 2.0, "CP_extra" => 0.0, "infinity" => 0.0]), override_recompute=true)
 
 # compute CP arrival time given interventions at the three-knower stage
 intervention_arrival_times = []
@@ -69,7 +69,7 @@ for i in 1:length(intervention_params)
     max_lots,
     arrival_time, # new CP arrival time
     one_arrival_time,
-    two_arrival_time) = run_test(test_name, false, true, low_param, count_param, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true, intervention_scale=3.0)
+    two_arrival_time) = run_test(test_name, false, true, low_param, count_param, param_effects_memory_mod = Dict(["CP" => 2.0, "CP_extra" => 0.0, "infinity" => 0.0]), override_recompute=true, intervention_scale=3.0)
 
     ts = findall(x -> x in ["CP knower", "CP mapper", "CP unit knower"], maxs)
     utility_only_arrival_time = ts != [] ? ts[1] : -1
@@ -90,7 +90,7 @@ println(counting_task_proportions)
 # x = (1 .- intervention_arrival_times ./ baseline_CP_arrival_time) * 100
 x = (baseline_CP_arrival_time .- intervention_arrival_times) * 24 / baseline_CP_arrival_time
 # x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
-p1 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 3.5), size=(1000, 1000))
+p1 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000))
 annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
 
 @show utility_model_arrival_times
@@ -98,7 +98,7 @@ annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
 # x = (1 .- utility_model_arrival_times ./ utility_arrival_time_base) * 100
 x = (utility_arrival_time_base .- utility_model_arrival_times) * 24 / baseline_CP_arrival_time
 # x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
-p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 3.5), size=(1000, 1000))
+p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000))
 annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
 
 plot(p1, p2, layout=(2, 1), size=(1000, 2000))

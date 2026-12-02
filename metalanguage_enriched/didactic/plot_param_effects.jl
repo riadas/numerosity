@@ -15,7 +15,7 @@ end
 
 results = []
 
-distance_modifiers = collect(0:1:8)
+distance_modifiers = collect(0:0.5:4.5)
 for distance_modifier_index in 1:length(distance_modifiers)
     @show distance_modifier_index 
     distance_modifier = distance_modifiers[distance_modifier_index]
@@ -25,7 +25,7 @@ for distance_modifier_index in 1:length(distance_modifiers)
     MAP_results = []
 
     # modifiers = collect(-0.59:0.02:0.59) # collect(-0.59:0.01:0.59) # collect(-1.18:0.02:1.18)
-    modifiers = collect(-1:0.05:1)
+    modifiers = collect(-1:0.1:3) # collect(-1:0.05:1)
     for modifier_index in 1:length(modifiers)
         @show modifier_index 
         modifier = modifiers[modifier_index]
@@ -43,7 +43,7 @@ for distance_modifier_index in 1:length(distance_modifiers)
         max_lots,
         CP_arrival_time,
         one_arrival_time,
-        two_arrival_time) = run_test("english", false, param_effects_memory_mod = modifier, param_effects_distance_mod = distance_modifier, override_recompute=true) # 8.630423783253967
+        two_arrival_time) = run_test("english", false, false, param_effects_memory_mod = Dict(["CP" => modifier, "CP_extra" => 0.0, "infinity" => 0.0]), param_effects_distance_mod = Dict(["CP" => distance_modifier, "CP_extra" => 1.0, "infinity" => 1.0]), override_recompute=true) # 8.630423783253967
 
         # utility order check
         utility_correct_order = check_phase_order(maxs, ["three", "four"], ["CP"], length(max_lots) + 1)
@@ -53,8 +53,8 @@ for distance_modifier_index in 1:length(distance_modifiers)
         push!(MAP_results, MAP_correct_order)
     end
 
-    utility_valid_plot = bar(ones(length(modifiers)), color = map(i -> [:red, :green][Int(i) + 1], utility_results), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
-    MAP_valid_plot = bar(ones(length(modifiers)), color = map(i -> [:red, :green][Int(i) + 1], MAP_results), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
+    utility_valid_plot = bar(ones(length(modifiers)), color = map(i -> [:red, :green][Int(i) + 1], utility_results), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match, bar_width=1)
+    MAP_valid_plot = bar(ones(length(modifiers)), color = map(i -> [:red, :green][Int(i) + 1], MAP_results), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match, bar_width=1)
 
     push!(results, (distance_modifier, utility_valid_plot, MAP_valid_plot))
 
@@ -66,4 +66,4 @@ plots = [utility_plot, map(r -> r[end], results)...]
 
 plot(plots..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", bar_width=1)
 
-plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(500, 50 * length(plots)), xlabel="", xticks=false, yticks=false)
+plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(500, 50 * length(plots)), xlabel="", xticks=false, yticks=false, bar_width=1)

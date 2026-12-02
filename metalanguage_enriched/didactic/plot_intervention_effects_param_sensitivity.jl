@@ -21,7 +21,7 @@ max_lot_plot,
 max_lots,
 baseline_CP_arrival_time,
 one_arrival_time,
-two_arrival_time) = run_test(test_name, false, true, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true, intervention_scale=0.0)
+two_arrival_time) = run_test(test_name, false, true, param_effects_memory_mod = Dict(["CP" => 2.0, "CP_extra" => 0.0, "infinity" => 0.0]), override_recompute=true, intervention_scale=0.0)
 
 # compute baseline utility-only model CP arrival time
 ts = findall(x -> x in ["CP knower", "CP mapper", "CP unit knower"], maxs)
@@ -72,7 +72,7 @@ for intervention_scale in intervention_scales
         max_lots,
         arrival_time, # new CP arrival time
         one_arrival_time,
-        two_arrival_time) = run_test(test_name, false, true, low_param, count_param, param_effects_memory_mod = Dict(["CP" => 0.5, "CP_extra" => 0.0]), override_recompute=true, intervention_scale=intervention_scale)
+        two_arrival_time) = run_test(test_name, false, true, low_param, count_param, param_effects_memory_mod = Dict(["CP" => 2.0, "CP_extra" => 0.0, "infinity" => 0.0]), override_recompute=true, intervention_scale=intervention_scale)
 
         ts = findall(x -> x in ["CP knower", "CP mapper", "CP unit knower"], maxs)
         utility_only_arrival_time = ts != [] ? ts[1] : -1

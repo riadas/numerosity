@@ -389,6 +389,8 @@ end"""
 
     infinity_defn = spec["infinity_understanding"] ? "infinity = true" : ""
 
+    next_word_defn = spec["generative_syntax"] ? next_word_final : next_word_base
+
     new_components = join([type_definition, replace(relate_line, "\n" => ""), quantifier_defns, number_symbol_defns, compare_defn, unit_add_defn], "\n\n")
     new_components = replace(new_components, "\n\n\n" => "\n\n")
     println("NEW COMPONENTS")
@@ -402,6 +404,7 @@ end"""
     type_system_str = replace(type_system_str, "[unit_add_defn]" => unit_add_defn)
     type_system_str = replace(type_system_str, "[quantifier_defns]" => quantifier_defns)
     type_system_str = replace(type_system_str, "[infinity_defn]" => infinity_defn)
+    type_system_str = replace(type_system_str, "[next_word_defn]" => next_word_defn)
 
     if compare_defn == "" && unit_add_defn == ""
         type_system_str = replace(type_system_str, "## type interface: add and compare" => "")
@@ -421,8 +424,11 @@ end
 
 type_system_template = """# ----- TYPE SYSTEM ----- 
 module Mod 
-import Main: PI_val, pi1, pi2, pi3, pi4, ANS_val, ans1, ans2, ans3, ans4, ans5, ans6, ans7, ans8, ans9, ans10, Exact, number_list, Thunk, prev_word, next_word, add_obj, remove_obj, not
+import Main: PI_val, pi1, pi2, pi3, pi4, ANS_val, ans1, ans2, ans3, ans4, ans5, ans6, ans7, ans8, ans9, ans10, Exact, number_list, Thunk, prev_word, add_obj, remove_obj, not
 using Random 
+
+# next_word 
+[next_word_defn]
 
 # abstract quantity representation type
 abstract type QuantityRepr end 

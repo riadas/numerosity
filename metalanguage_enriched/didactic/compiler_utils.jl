@@ -7,7 +7,7 @@ function size(x::Expr, infinite_scale=1.0)
 end
 
 function size(x::Symbol, infinite_scale=1.0)
-    x == :infinite ? (infinite_scale) : 1
+    x == :infinity ? (infinite_scale) : 1
 end
 
 function size(x::Union{Int, String, Bool, Nothing}, infinite_scale=1.0)
@@ -52,6 +52,7 @@ end
 
 function compute_memory_costs_compressed(language_name_to_type_system, alternate_generalizations; infinite_scale=10.0, normalized=true, param_effects_memory_mod=0.0)
     sizes = []
+    L1_size = 0
     L5_size = 0
     L6_size = 0
     L7_size = 0
@@ -59,7 +60,9 @@ function compute_memory_costs_compressed(language_name_to_type_system, alternate
         s = compute_size(language_name_to_type_system[language_name][2], infinite_scale=infinite_scale * (param_effects_memory_mod isa Dict ? (1 + param_effects_memory_mod["infinity"]) : 1))
         push!(sizes, s)
         
-        if language_name == "L5"
+        if language_name == "L1"
+            L1_size = s
+        elseif language_name == "L5"
             L5_size = s
         elseif language_name == "L6"
             L6_size = s
@@ -69,6 +72,7 @@ function compute_memory_costs_compressed(language_name_to_type_system, alternate
     end 
 
     # handle memory param effects: base CP and CP extra
+    generalized_LoTs = vcat(collect(values(alternate_generalizations))...)
     updated_sizes = []
     for i in 1:length(language_names)
         language_name = language_names[i] 
@@ -91,7 +95,9 @@ function compute_memory_costs_compressed(language_name_to_type_system, alternate
             temp_removal += infinite_scale + 2
         end
 
-        if language_name in values(alternate_generalizations)
+        temp_removal += L1_size
+
+        if language_name in [generalized_LoTs..., "L6", "L7"]
             new_s = (old_s - temp_removal) * (1 + (param_effects_memory_mod isa Dict ? param_effects_memory_mod["CP"] : 0.0)) + temp_removal
         else 
             new_s = old_s
@@ -119,4 +125,5 @@ function compute_memory_costs_compressed(language_name_to_type_system, alternate
     else
         updated_sizes
     end
+
 end

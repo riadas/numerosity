@@ -77,11 +77,11 @@ function generate_task_distribution()
         "how_many_9_blur" => 1.0, #  = HowMany(Blur(9))
         "how_many_10_blur" => 1.0, #  = HowMany(Blur(10))
 
-        "more_1" => 2.0, 
-        "more_2" => 2.0,
+        "more_1" => 3, 
+        "more_2" => 3,
 
-        "unit_add_1" => 2.0, 
-        "unit_add_2" => 2.0,
+        "unit_add_1" => 2.5, 
+        "unit_add_2" => 2.5,
 
         "generative_syntax_task" => 0.0,
         "infinity_understanding_task" => 0.0,
@@ -756,7 +756,7 @@ end
 
 transition_prob_identity_base = 0.975
 transition_prob_identity_rate = 0.004 # 0.0003
-transition_prob_base = 9.0 # 2
+transition_prob_base = 20.0 # 2
 utility_base = 20.0
 
 time_step_unit = 0.1 # 0.0005 # 0.00005 
@@ -766,7 +766,7 @@ gamma_c = 1.2 # 1.0 # 1.2
 cost_c = 0.5 # 0.015 # 0.008
 
 # rate at which CP induction `@relate` discovery cost from 3+ knower stage linearly decreases with time
-relate_factor_coefficient = 0.35 # below option can also be experimented with! (new)
+relate_factor_coefficient = 0.4 # below option can also be experimented with! (new)
 # relate_factor_coefficient = sqrt(utility_base / transition_prob_base) * 0.26 # 0.39
 
 accuracies = []
@@ -995,8 +995,8 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
 
                 # add intervention 
                 infinity_task_intervention_made = true
-                task_dict["generative_syntax_task"] += 2.5
-                task_dict["infinity_understanding_task"] += 2
+                task_dict["generative_syntax_task"] += 6 # 2.5
+                task_dict["infinity_understanding_task"] += 3
 
                 # recompute accuracies and counting_task_proportion
                 global accuracies = compute_accuracies_efficient(task_dict, normalized, false, intervention, dir_prefix=dir_prefix)

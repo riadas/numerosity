@@ -1,6 +1,6 @@
 include("../run_inference.jl")
 
-global tup_size = 5 # 4 # 3
+global tup_size = 3 # 4 # 3
 
 function generate_languages(;all_languages=false, infinity_languages=false)
     language_names = map(x -> "L$(x)", 0:7)
