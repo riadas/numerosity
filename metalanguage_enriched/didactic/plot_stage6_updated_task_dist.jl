@@ -29,7 +29,7 @@ end
 
 # GENERATE TYPE SYSTEM CODE 
 include("compiler.jl")
-# global language_name_to_type_system = generate_type_systems(define_langs=false)
+global language_name_to_type_system = generate_type_systems(define_langs=false)
 # compiled_memory_costs = compute_memory_costs_compressed(language_name_to_type_system)
 
 function visualize_type_system(language_identifier; option="all")
@@ -577,7 +577,7 @@ computational_costs = compute_all_computation_costs()
 old_colors = collect(palette(:tab10))
 modified_colors = [old_colors[1:3]..., old_colors[9], old_colors[4], old_colors[10], old_colors[5:8]...]
 
-modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end]]
+modified_colors_ = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end], collect(palette(:bamako25))[1:6]...]
 if infinity_languages_bool 
     modified_colors_ = [modified_colors_..., reverse(collect(palette(:acton10))[1:9])...]
 end
@@ -598,11 +598,13 @@ end
 function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_name, alternate_generalizations_dict; param_effects_distance_mod = 0.0)
     related_factor_used = false
     dist = 0
+    diff_count = 0
     for k in keys(spec1)
         if !occursin("quantifier", k)
             
             if spec1[k] != spec2[k] && !((spec1[k] isa AbstractString) && (spec2[k] isa AbstractString) && occursin("not", spec1[k]) && occursin("not", spec2[k])) && !occursin("blur", k) && !occursin("list_syntax", k) && !occursin("unknown", k) && !occursin("give_n", k) && !occursin("quantifier", k)
                 dist += 0.75
+                diff_count += 1
             end
 
         else
@@ -610,6 +612,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
                 
                 if spec1["quantifier_structure"][k] != spec2["quantifier_structure"][k]
                     dist += 0.75
+                    diff_count += 1
                 end
 
             end
@@ -661,6 +664,13 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
                 end
             end
 
+        end
+
+        # handle R->NR forgetting transition 
+        if (spec1["full_knower_compression"] == "full_knower_compression" && spec2["full_knower_compression"] != "full_knower_compression") || spec1["approx"] && !spec2["approx"]
+            if !(spec2_name in keys(alternate_generalizations_dict) && spec1_name in alternate_generalizations_dict[spec2_name])
+                dist += 10
+            end
         end
 
         if spec1["full_knower_compression"] != "full_knower_compression" && spec2["ANS_reconciled"]
@@ -887,7 +897,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     computational_costs = compute_all_computation_costs() .+ 0.48
     computational_costs = computational_costs[(length(new_language_names) + 1):end]
 
-    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end]]
+    modified_colors = [modified_colors..., :darkgray, :gray76, :gray86, :gray95, collect(palette(:PiYG_11))..., collect(palette(:bam10))[end], collect(palette(:bamako25))[1:6]...]
     if infinity_languages_bool 
         modified_colors = [modified_colors..., reverse(collect(palette(:acton10))[1:9])...]
     end

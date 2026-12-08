@@ -1,6 +1,6 @@
 include("../run_inference.jl")
 
-global tup_size = 3 # 4 # 3
+global tup_size = 5 # 4 # 3
 
 function generate_languages(;all_languages=false, infinity_languages=false)
     language_names = map(x -> "L$(x)", 0:7)
@@ -103,7 +103,7 @@ function generate_languages(;all_languages=false, infinity_languages=false)
 
     # extra LoTs, pre additional parameter sensitivity experiments
     extra_language_names = []
-    for language_name in ["L0", "L1", "L2", "L3", "L4"]
+    for language_name in ["L0", "L1", "L2", "L3", "L4", "L2.5", "L3.5", "LX4.5"]
         spec = language_name_to_spec[language_name]
 
         # two variants: 1st is mapper only 

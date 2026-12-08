@@ -26,27 +26,27 @@ function four(set::Union{Exact, Blur})::Bool
 end
 
 function five(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 function six(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 function seven(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 function eight(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 function nine(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 function ten(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one, two, three]))
+    not(map(x -> Base.invokelatest(x, set), [one]))
 end
 
 # ANS

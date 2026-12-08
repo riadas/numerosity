@@ -68,8 +68,8 @@ relational_LoT_ids = Dict([
     "E" => "L5",
     "A" => "LX0.5",
     "1A" => "LX1.5", 
-    "2A" => "LX2.5", 
-    "3A" => "LX3.5", 
+    "2A" => "L2.5", 
+    "3A" => "L3.5", 
     "4A" => "LX4.5" 
 ])
 
@@ -129,12 +129,26 @@ function compute_analogy_discovery_transitions(tup_size)
     end
 
     if tup_size == 3 
-        init_lang_name_to_final_lang_names["L4"] = ["L4.5"]
-        init_lang_name_to_final_lang_names["L4E1"] = ["L4.5"]
-        init_lang_name_to_final_lang_names["L4E2"] = ["L4.5"]
+        init_lang_name_to_final_lang_names["L4"] = ["LX4.5", "L5"]
+        init_lang_name_to_final_lang_names["L4E1"] = ["LX4.5", "L5"]
+        init_lang_name_to_final_lang_names["L4E2"] = ["LX4.5", "L5"]
     end
 
-    init_lang_name_to_final_lang_names
+    # handle E1, E2 
+    init_lang_name_to_final_lang_names_ = Dict()
+    for k in keys(init_lang_name_to_final_lang_names)
+        v = init_lang_name_to_final_lang_names[k]
+        if occursin("E1", k)
+            new_v = map(x -> x == "L5" ? "L6" : "$(x)E1", v)
+        elseif occursin("E2", k) 
+            new_v = map(x -> x == "L5" ? "L7" : "$(x)E2", v)
+        else
+            new_v = v
+        end
+        init_lang_name_to_final_lang_names_[k] = new_v
+    end
+
+    init_lang_name_to_final_lang_names_
 end
 
-# compute_analogy_discovery_transitions(tup_size)
+compute_analogy_discovery_transitions(tup_size)
