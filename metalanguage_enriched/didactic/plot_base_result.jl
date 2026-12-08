@@ -15,7 +15,7 @@ gamma_c = 1.2 # 1.0 # 1.2
 cost_c = 0.5 # 0.015 # 0.008
 
 # rate at which CP induction `@relate` discovery cost from 3+ knower stage linearly decreases with time
-relate_factor_coefficient = 0.4 # below option can also be experimented with! (new)
+relate_factor_coefficient = 0.43 # below option can also be experimented with! (new)
 # relate_factor_coefficient = sqrt(utility_base / transition_prob_base) * 0.26 # 0.39
 
 (individual_dist_plot, 

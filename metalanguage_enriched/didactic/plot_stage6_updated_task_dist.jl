@@ -633,12 +633,12 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
                 end
                 # dist = dist * 10
             else
-                dist = 30.5 - 30.4 * relate_factor
+                dist = 32.65 - 30.4 * relate_factor
                 related_factor_used = true
             end
         elseif spec2_name in values(alternate_generalizations_dict) # alternate generalizations 
             if spec1_name in keys(alternate_generalizations_dict) && spec2_name in alternate_generalizations_dict[spec1_name]
-                dist = 30.5 - 30.4 * relate_factor
+                dist = 32.65 - 30.4 * relate_factor
                 related_factor_used = true
             else 
                 dist = dist * 10
@@ -755,7 +755,7 @@ gamma_c = 1.2 # 1.0 # 1.2
 cost_c = 0.5 # 0.015 # 0.008
 
 # rate at which CP induction `@relate` discovery cost from 3+ knower stage linearly decreases with time
-relate_factor_coefficient = 0.4 # below option can also be experimented with! (new)
+relate_factor_coefficient = 0.43 # below option can also be experimented with! (new)
 # relate_factor_coefficient = sqrt(utility_base / transition_prob_base) * 0.26 # 0.39
 
 accuracies = []
