@@ -1,6 +1,6 @@
 include("../run_inference.jl")
 
-global tup_size = 5 # 4 # 3
+global tup_size = 3 # 4 # 3
 
 function generate_languages(;all_languages=false, infinity_languages=false)
     language_names = map(x -> "L$(x)", 0:7)
@@ -39,7 +39,7 @@ function generate_languages(;all_languages=false, infinity_languages=false)
 
     # CP-unit-knower
     global L7_spec = specs[end]
-    L7_spec["parallel_individuation_limit"] = 4
+    L7_spec["parallel_individuation_limit"] = 3
     L7_spec["ANS_reconciled"] = true
     L7_spec["unit_add"] = "unit_add_final"
 

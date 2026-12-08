@@ -29,7 +29,7 @@ end
 
 # GENERATE TYPE SYSTEM CODE 
 include("compiler.jl")
-global language_name_to_type_system = generate_type_systems(define_langs=false)
+# global language_name_to_type_system = generate_type_systems(define_langs=false)
 # compiled_memory_costs = compute_memory_costs_compressed(language_name_to_type_system)
 
 function visualize_type_system(language_identifier; option="all")
@@ -598,13 +598,11 @@ end
 function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_name, alternate_generalizations_dict; param_effects_distance_mod = 0.0)
     related_factor_used = false
     dist = 0
-    diff_count = 0
     for k in keys(spec1)
         if !occursin("quantifier", k)
             
-            if spec1[k] != spec2[k] && !((spec1[k] isa AbstractString) && (spec2[k] isa AbstractString) && occursin("not", spec1[k]) && occursin("not", spec2[k])) && !occursin("blur", k) && !occursin("list_syntax", k) && !occursin("unknown", k) && !occursin("give_n", k) && !occursin("quantifier", k)
+            if spec1[k] != spec2[k] && !((spec1[k] isa AbstractString) && (spec2[k] isa AbstractString) && occursin("not", spec1[k]) && occursin("not", spec2[k])) && !occursin("blur", k) && !occursin("list_syntax", k) && !occursin("unknown", k) && !occursin("give_n", k) && !occursin("parallel_individuation", k)
                 dist += 0.75
-                diff_count += 1
             end
 
         else
@@ -612,28 +610,14 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
                 
                 if spec1["quantifier_structure"][k] != spec2["quantifier_structure"][k]
                     dist += 0.75
-                    diff_count += 1
                 end
 
             end
         end
     end
     dist = dist * 3
-    s = 0
-    if dist != 0 
-        # # TODO: add "not" check here
-        # num_non_default_spec1 = count(k -> !occursin("quantifier", k) && (spec1[k] != default_spec[k]) || occursin("quantifier", k) && filter(x -> spec1[k][x], collect(keys(spec1[k]))) != [], collect(keys(spec1))) 
-        # num_non_default_spec2 = count(k -> !occursin("quantifier", k) && (spec2[k] != default_spec[k]) || occursin("quantifier", k) && filter(x -> spec2[k][x], collect(keys(spec2[k]))) != [], collect(keys(spec2))) 
-        
-        num_non_default_spec1 = count(k -> !occursin("quantifier", k) && (spec1[k] isa AbstractString) && (spec1[k] != default_spec[k]) && !occursin("not", spec1[k]) || occursin("quantifier", k) && filter(x -> spec1[k][x], collect(keys(spec1[k]))) != [], collect(keys(spec1))) 
-        num_non_default_spec2 = count(k -> !occursin("quantifier", k) && (spec2[k] isa AbstractString) && (spec2[k] != default_spec[k]) && !occursin("not", spec2[k]) || occursin("quantifier", k) && filter(x -> spec2[k][x], collect(keys(spec2[k]))) != [], collect(keys(spec2))) 
 
-        
-        if num_non_default_spec1 > num_non_default_spec2
-            s = 1 
-        else
-            s = -1
-        end
+    if dist != 0 
 
         CP_extra_modifier = (param_effects_distance_mod isa Dict ? param_effects_distance_mod["CP_extra"] : 1.0)
         if spec1["full_knower_compression"] != "full_knower_compression" && spec2["full_knower_compression"] == "full_knower_compression" 
@@ -652,18 +636,13 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
                 dist = 30.5 - 30.4 * relate_factor
                 related_factor_used = true
             end
-        else 
-
-            # alternate generalizations 
-            if spec2_name in values(alternate_generalizations_dict)
-                if spec1_name in keys(alternate_generalizations_dict) && spec2_name in alternate_generalizations_dict[spec1_name]
-                    dist = 30.5 - 30.4 * relate_factor
-                    related_factor_used = true
-                else 
-                    dist = dist * 10
-                end
+        elseif spec2_name in values(alternate_generalizations_dict) # alternate generalizations 
+            if spec1_name in keys(alternate_generalizations_dict) && spec2_name in alternate_generalizations_dict[spec1_name]
+                dist = 30.5 - 30.4 * relate_factor
+                related_factor_used = true
+            else 
+                dist = dist * 10
             end
-
         end
 
         # handle R->NR forgetting transition 
@@ -715,7 +694,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec1_name, spec2_n
 
     end
 
-    (dist, s, related_factor_used)
+    (dist, nothing, related_factor_used)
 end
 
 function compute_transition_probabilities(relate_factor, t, alternate_generalizations_dict, title=""; param_effects_distance_mod = 0.0)
