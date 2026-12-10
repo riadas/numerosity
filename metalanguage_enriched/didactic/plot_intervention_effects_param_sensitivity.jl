@@ -108,7 +108,7 @@ p2_high_number_count_data = map(a -> (utility_arrival_time_base - a[2][4]) * 24 
 p2 = plot(intervention_scales, p2_low_number_count_data, color=colorant"rgb(118, 120, 123)", title="U model")
 plot!(intervention_scales, p2_high_number_count_data, color=colorant"rgb(197, 198, 200)")
 
-plot(p1, p2, layout=(1, 2), size=(2000, 2000), linewidth=20, legend=false)
+plot(p1, p2, layout=(1, 2), size=(2000, 1000), linewidth=20, legend=false)
 
 
 # # intervention plot

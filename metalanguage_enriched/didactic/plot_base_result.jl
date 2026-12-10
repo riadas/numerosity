@@ -1,6 +1,7 @@
 model_file_name = "plot_stage6_updated_task_dist.jl"
 include(model_file_name)
 compute_base = false
+define_langs = false
 # PARAMS
 
 transition_prob_identity_base = 0.975

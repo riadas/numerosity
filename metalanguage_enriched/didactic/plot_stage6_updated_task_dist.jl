@@ -29,8 +29,10 @@ end
 
 # GENERATE TYPE SYSTEM CODE 
 include("compiler.jl")
-# global language_name_to_type_system = generate_type_systems(define_langs=false)
-# compiled_memory_costs = compute_memory_costs_compressed(language_name_to_type_system)
+define_langs =  (@isdefined define_langs) ? define_langs : true
+if define_langs 
+    global language_name_to_type_system = generate_type_systems(define_langs=false)
+end
 
 function visualize_type_system(language_identifier; option="all")
     language_name = get_language_name(language_identifier)
