@@ -108,8 +108,7 @@ p2_high_number_count_data = map(a -> (utility_arrival_time_base - a[2][4]) * 24 
 p2 = plot(intervention_scales, p2_low_number_count_data, color=colorant"rgb(118, 120, 123)", title="U model")
 plot!(intervention_scales, p2_high_number_count_data, color=colorant"rgb(197, 198, 200)")
 
-plot(p1, p2, layout=(2, 1), size=(2000, 2000), linewidth=20, legend=false)
-
+plot(p1, p2, layout=(1, 2), size=(2000, 2000), linewidth=20, legend=false)
 
 
 # # intervention plot
@@ -127,4 +126,4 @@ plot(p1, p2, layout=(2, 1), size=(2000, 2000), linewidth=20, legend=false)
 # p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 1.5), size=(1000, 1000))
 # annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
 
-# plot(p1, p2, layout=(2, 1), size=(1000, 2000))
+# plot(p1, p2, layout=(1, 2), size=(2000, 1000), linewidth=20, legend=false)

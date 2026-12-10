@@ -550,7 +550,7 @@ function compute_memory_cost(spec, param_effects_memory_mod=0.0)
     cost
 end
 
-function compute_all_memory_costs(param_effects_memory_mod=0.0; compiled=nothing) 
+function compute_all_memory_costs(param_effects_memory_mod=0.0; compiled=nothing, dir_prefix="") 
     if isnothing(compiled) 
         costs = []
         for language_name in language_names
@@ -562,7 +562,7 @@ function compute_all_memory_costs(param_effects_memory_mod=0.0; compiled=nothing
         costs
     else
         alternate_generalizations_dict = compute_analogy_discovery_transitions(tup_size)
-        global language_name_to_type_system = generate_type_systems(define_langs=false, old_dict=compiled)
+        global language_name_to_type_system = generate_type_systems(define_langs=false, old_dict=compiled, dir_prefix=dir_prefix)
         costs = compute_memory_costs_compressed(language_name_to_type_system, alternate_generalizations_dict, param_effects_memory_mod=param_effects_memory_mod)
         costs
     end
@@ -762,6 +762,7 @@ accuracies = []
 memory_costs = []
 computation_costs = []
 relate_task_proportion = 0.0
+
 global relate_factors = [0.0]
 global all_distributions = []
 counting_task_proportion = -1.0
@@ -871,7 +872,7 @@ function run_test(test_name_, normalized=true, intervention=false, intervention_
     # accuracies[1] = 0.0
     
     # COSTS 
-    memory_costs = compute_all_memory_costs(param_effects_memory_mod, compiled=language_name_to_type_system)
+    memory_costs = compute_all_memory_costs(param_effects_memory_mod, compiled=language_name_to_type_system, dir_prefix=dir_prefix)
     memory_costs = memory_costs .* 2
     computational_costs = compute_all_computation_costs() .+ 0.48
     computational_costs = computational_costs[(length(new_language_names) + 1):end]

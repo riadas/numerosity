@@ -111,4 +111,4 @@ for i in 1:length(distance_modifiers)
 end
 
 
-plot(p1s[1], p2s[1], layout=(2, 1), size=(750, 750))
+# plot(p1s[1], p2s[1], layout=(2, 1), size=(750, 750))

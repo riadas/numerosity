@@ -28,7 +28,8 @@ function compile(lang_str::String; pretty=true, dir_prefix="")
         write(f, non_macro_segment)
     end
 
-    include("type_intermediate.jl")
+    dir_prefix = dir_prefix != "" ? (dir_prefix[end] == "/" ? dir_prefix : "$(dir_prefix)/") : dir_prefix
+    include("$(dir_prefix)type_intermediate.jl")
 
     # then evaluate nested @'s inside @macro definitions
     

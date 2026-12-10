@@ -90,15 +90,17 @@ println(counting_task_proportions)
 # x = (1 .- intervention_arrival_times ./ baseline_CP_arrival_time) * 100
 x = (baseline_CP_arrival_time .- intervention_arrival_times) * 24 / baseline_CP_arrival_time
 # x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
-p1 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000))
-annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
+p1 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000));
+annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom);
 
 @show utility_model_arrival_times
 # intervention plot
 # x = (1 .- utility_model_arrival_times ./ utility_arrival_time_base) * 100
 x = (utility_arrival_time_base .- utility_model_arrival_times) * 24 / baseline_CP_arrival_time
 # x = (1 .- [1053, 949, 944, 949] ./ 1106) * 100
-p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000))
-annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom)
+p2 = bar(labels, x, legend=false, xtickfontsize=12, xlabel="Intervention Type", ylabel="% Reduction", ytickfontsize=12, yguidefontsize=18, xguidefontsize=18, title="Reduction in CP-Knower Acquisition Time\nvs. Intervention Type", titlefontsize=21, annotationfontsize=1, ylims=(0.0, 4.0), size=(1000, 1000));
+annotate!(labels, x, map(a -> "$(round(a, digits=2)) months", x), :bottom);
 
-plot(p1, p2, layout=(2, 1), size=(1000, 2000))
+
+
+plot(p1, p2, layout=(1, 2), size=(2000, 1000), ylims=(0, 5))

@@ -1,6 +1,6 @@
 include("../../../base/base_semantics.jl")
 
-global parallel_individuation_limit = 4
+global parallel_individuation_limit = 3
 
 function singular(set::Exact)::Bool
     set.value == 1
@@ -14,104 +14,72 @@ function one(set::Union{Exact, Blur})::Bool
 end
 
 function two(set::Union{Exact, Blur})::Bool
-    set.value == 2
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function three(set::Union{Exact, Blur})::Bool
-    set.value == 3
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function four(set::Union{Exact, Blur})::Bool
-    set.value == 4
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function five(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function six(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function seven(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function eight(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function nine(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 function ten(set::Exact)::Bool
-    not(map(x -> Base.invokelatest(x, set), [one]))
+    Base.invokelatest(eval(Meta.parse(nums_to_number_words[number_words_to_nums[string(StackTraces.stacktrace()[1].func)] - 1])), remove(set, Exact(1)))
 end
 
 # ANS
 function five(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function six(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function seven(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function eight(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function nine(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function ten(set::Blur)::Bool
-    true
+    sample(noise(set)) == number_words_to_nums[string(StackTraces.stacktrace()[1].func)]
 end
 
 function list_syntax_next(word::String)::String 
-    if word == "one"
-    return two
-elseif word == "two"
-    return three
-elseif word == "three"
-    return four
-elseif word == "four"
-    return five
-elseif word == "five"
-    return six
-elseif word == "six"
-    return seven
-elseif word == "seven"
-    return eight
-elseif word == "eight"
-    return nine
-elseif word == "nine"
-    return ten
-end
-
+    label(add(meaning(word), Exact(1)))
 end
 
 function represent_unknown(set::NumberRep, label::Union{String, CountRep})::NumberRep
-    if !(set isa Unknown)
-    set
-elseif set.value <= parallel_individuation_limit 
     Exact(set.value)
-elseif label isa String 
-    set
-else # if label isa CountRep 
-    if (label isa VerbalCount && !label.foreign && !label.reordered && label.one_to_one) || (label isa VerbalCountWithCP && label.one_to_one)
-        Blur(set.value)
-    else
-        set
-    end
-end
-
 end
 
 function unit_add(set::NumberRep, prob=false)
@@ -142,16 +110,35 @@ end
 
 
 function next_word(word::String)::String
-    if word in number_words_small && word != number_words_small[end] 
-        i = findall(x -> x == word, number_words_small)[1]
-        number_words_small[i + 1]
+    parts = split(word, " ")
+    if length(parts) == 1 
+        if parts[1] in number_words && word != number_words[end] 
+            i = findall(x -> x == word, number_words)[1]
+            number_words[i + 1]
+        elseif parts[1] in decades
+            "$(parts[1]) one"
+        elseif parts[1] == "nineteen"
+            "twenty"
+        else
+            ""
+        end
+    elseif parts[2] == "nine"
+        if parts[1] != "ninety"
+            i = findall(x -> x == parts[1], decades)[1]
+            "$(decades[i + 1])"
+        else
+            "one hundred"
+        end
+    elseif parts[2] != "hundred"
+        i = findall(x -> x == parts[2], number_words_small)[1]
+        "$(parts[1]) $(number_words_small[i + 1])"
     else
         ""
     end
 end
 
 
-infinity_understanding = false
+infinity_understanding = true
 
 
 function how_many(set::NumberRep, prob=false)
